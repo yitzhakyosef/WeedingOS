@@ -553,6 +553,9 @@ export default function Home() {
       if (!canMove(maze, player, direction)) {
         setWallBump(true);
         window.setTimeout(() => setWallBump(false), 160);
+        if (typeof window.navigator.vibrate === "function") {
+          window.navigator.vibrate(18);
+        }
         playTone(145, 0.08, 0.012);
         return;
       }
@@ -1341,10 +1344,13 @@ export default function Home() {
                 </span>
                 <small>Camera-relative movement</small>
               </div>
-              <VirtualJoystick
-                disabled={phase !== "play"}
-                onMove={moveRelative}
-              />
+              <div className="mobileControls">
+                <span>Drag or tap to move</span>
+                <VirtualJoystick
+                  disabled={phase !== "play"}
+                  onMove={moveRelative}
+                />
+              </div>
             </div>
           </section>
         )}

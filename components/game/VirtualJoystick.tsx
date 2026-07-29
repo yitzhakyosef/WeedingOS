@@ -19,7 +19,7 @@ export function VirtualJoystick({
   useEffect(() => {
     if (!direction || disabled) return;
     onMove(direction);
-    const interval = window.setInterval(() => onMove(direction), 210);
+    const interval = window.setInterval(() => onMove(direction), 260);
     return () => window.clearInterval(interval);
   }, [direction, disabled, onMove]);
 
@@ -69,11 +69,13 @@ export function VirtualJoystick({
       }}
       onPointerUp={release}
       onPointerCancel={release}
+      onLostPointerCapture={release}
     >
       <button
         type="button"
-        className="joyHit joyNorth"
+        className={`joyHit joyNorth ${direction === "north" ? "active" : ""}`}
         aria-label="Move forward"
+        onPointerDown={(event) => event.stopPropagation()}
         onClick={() => onMove("north")}
         disabled={disabled}
       >
@@ -81,8 +83,9 @@ export function VirtualJoystick({
       </button>
       <button
         type="button"
-        className="joyHit joyEast"
+        className={`joyHit joyEast ${direction === "east" ? "active" : ""}`}
         aria-label="Move right"
+        onPointerDown={(event) => event.stopPropagation()}
         onClick={() => onMove("east")}
         disabled={disabled}
       >
@@ -90,8 +93,9 @@ export function VirtualJoystick({
       </button>
       <button
         type="button"
-        className="joyHit joySouth"
+        className={`joyHit joySouth ${direction === "south" ? "active" : ""}`}
         aria-label="Move backward"
+        onPointerDown={(event) => event.stopPropagation()}
         onClick={() => onMove("south")}
         disabled={disabled}
       >
@@ -99,8 +103,9 @@ export function VirtualJoystick({
       </button>
       <button
         type="button"
-        className="joyHit joyWest"
+        className={`joyHit joyWest ${direction === "west" ? "active" : ""}`}
         aria-label="Move left"
+        onPointerDown={(event) => event.stopPropagation()}
         onClick={() => onMove("west")}
         disabled={disabled}
       >

@@ -12,6 +12,10 @@
   --cream-muted: #b9c2b5;
   --line: rgba(226, 239, 224, 0.13);
   --shadow: 0 30px 90px rgba(0, 10, 9, 0.42);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }
 
 * {
@@ -19,15 +23,20 @@
 }
 
 html {
+  min-height: 100%;
   background: var(--ink-deep);
+  overscroll-behavior: none;
 }
 
 body {
+  min-height: 100%;
   margin: 0;
   background: var(--ink-deep);
   color: var(--cream);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   overflow-x: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button,
@@ -37,6 +46,7 @@ input {
 
 button {
   color: inherit;
+  touch-action: manipulation;
 }
 
 button:focus-visible,
@@ -65,6 +75,7 @@ button:disabled {
 .appShell {
   position: relative;
   min-height: 100svh;
+  min-height: 100dvh;
   overflow: hidden;
   background:
     radial-gradient(circle at 20% 15%, rgba(61, 136, 117, 0.19), transparent 34%),
@@ -1062,6 +1073,7 @@ button:disabled {
 /* Memory and game */
 .gameShell {
   height: 100svh;
+  height: 100dvh;
   min-height: 580px;
   background: var(--ink-deep);
 }
@@ -1314,6 +1326,8 @@ button:disabled {
   overflow: hidden;
   background: #061917;
   animation: revealPlay 750ms ease both;
+  overscroll-behavior: none;
+  touch-action: none;
 }
 
 .worldCanvas {
@@ -1475,6 +1489,8 @@ button:disabled {
   touch-action: none;
   pointer-events: auto;
   backdrop-filter: blur(8px);
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .joyHit {
@@ -1488,6 +1504,17 @@ button:disabled {
   color: rgba(174, 209, 197, 0.5);
   font-size: 13px;
   cursor: pointer;
+  transition:
+    color 120ms ease,
+    background 120ms ease,
+    transform 120ms ease;
+}
+
+.joyHit.active {
+  border-radius: 50%;
+  background: rgba(134, 223, 193, 0.13);
+  color: var(--mint-bright);
+  transform: scale(1.08);
 }
 
 .joyNorth {
@@ -1525,6 +1552,23 @@ button:disabled {
     0 8px 18px rgba(0, 0, 0, 0.28),
     inset 0 1px 1px rgba(255, 255, 255, 0.16);
   transition: transform 50ms linear;
+}
+
+.mobileControls {
+  display: none;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.mobileControls > span {
+  color: rgba(219, 235, 227, 0.66);
+  font-size: 9px;
+  font-weight: 620;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+  text-transform: uppercase;
 }
 
 /* Modals */
@@ -2574,6 +2618,10 @@ button:disabled {
 }
 
 @media (pointer: coarse), (max-width: 760px) {
+  .mobileControls {
+    display: flex;
+  }
+
   .joystick {
     display: block;
   }
@@ -3242,5 +3290,416 @@ button:disabled {
 
   .collectionPortrait {
     height: 148px;
+  }
+}
+
+/* Mobile-first playability and safe-area support */
+@media (pointer: coarse) {
+  .menuShell,
+  .subpageShell {
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .soundButton,
+  .pauseButton,
+  .difficultyTabs button,
+  .readyButton,
+  .textButton,
+  .dangerButton,
+  .segmentedControl button,
+  .confirmButtons button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .controlsDock {
+    right: calc(16px + var(--safe-right));
+    bottom: calc(16px + var(--safe-bottom));
+    left: auto;
+    width: auto;
+    padding: 0;
+  }
+
+  .mobileControls {
+    display: flex;
+  }
+
+  .joystick {
+    display: block;
+    width: 140px;
+    height: 140px;
+    border-color: rgba(205, 236, 225, 0.2);
+    background:
+      radial-gradient(
+        circle at center,
+        rgba(134, 223, 193, 0.14) 0 28%,
+        transparent 29%
+      ),
+      rgba(3, 22, 19, 0.72);
+    box-shadow:
+      inset 0 0 36px rgba(134, 223, 193, 0.05),
+      0 18px 45px rgba(0, 0, 0, 0.3);
+  }
+
+  .joyHit {
+    width: 48px;
+    height: 48px;
+    color: rgba(206, 232, 222, 0.72);
+    font-size: 18px;
+  }
+
+  .joyNorth,
+  .joySouth {
+    left: 45px;
+  }
+
+  .joyNorth {
+    top: 1px;
+  }
+
+  .joySouth {
+    bottom: 1px;
+  }
+
+  .joyEast,
+  .joyWest {
+    top: 45px;
+  }
+
+  .joyEast {
+    right: 1px;
+  }
+
+  .joyWest {
+    left: 1px;
+  }
+
+  .joyKnob {
+    top: 45px;
+    left: 45px;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (max-width: 700px) {
+  .gameShell {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .menuHeader,
+  .subpageHeader {
+    min-height: calc(78px + var(--safe-top));
+    padding-top: var(--safe-top);
+  }
+
+  .menuContent,
+  .subpageContent {
+    padding-bottom: calc(72px + var(--safe-bottom));
+  }
+
+  .difficultyTabs button {
+    min-height: 48px;
+    padding-block: 10px;
+  }
+
+  .entryMenuPanel .menuNav button {
+    min-height: 62px;
+  }
+
+  .entryArtworkMeta span {
+    font-size: 8px;
+  }
+
+  .gameHeader {
+    height: calc(68px + var(--safe-top));
+    padding:
+      var(--safe-top)
+      calc(14px + var(--safe-right))
+      0
+      calc(14px + var(--safe-left));
+  }
+
+  .pauseButton {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 auto;
+  }
+
+  .hudStats {
+    gap: 4px;
+  }
+
+  .statPill {
+    min-width: 62px;
+    min-height: 40px;
+    padding: 5px 8px;
+  }
+
+  .memoryStage {
+    padding:
+      calc(82px + var(--safe-top))
+      calc(14px + var(--safe-right))
+      calc(18px + var(--safe-bottom))
+      calc(14px + var(--safe-left));
+  }
+
+  .readyButton {
+    padding-inline: 10px;
+  }
+
+  .countdown {
+    right: calc(18px + var(--safe-right));
+    bottom: calc(42px + var(--safe-bottom));
+  }
+
+  .playTopline {
+    top: calc(80px + var(--safe-top));
+    right: calc(16px + var(--safe-right));
+    left: calc(72px + var(--safe-left));
+    min-width: 0;
+    transform: none;
+  }
+
+  .playTopline > span {
+    display: none;
+  }
+
+  .playTopline .progressPill {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .progressTrack {
+    width: min(34vw, 118px);
+  }
+
+  .explorerHud {
+    top: calc(77px + var(--safe-top));
+    left: calc(14px + var(--safe-left));
+  }
+
+  .playStage .runMetrics {
+    top: auto;
+    bottom: calc(20px + var(--safe-bottom));
+    left: calc(14px + var(--safe-left));
+    padding: 8px 10px;
+    border: 1px solid rgba(224, 239, 230, 0.1);
+    border-radius: 14px;
+    flex-direction: column;
+    gap: 2px;
+    background: rgba(3, 20, 18, 0.58);
+    backdrop-filter: blur(10px);
+  }
+
+  .runMetrics span {
+    display: grid;
+    min-width: 84px;
+    min-height: 27px;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .runMetrics small {
+    font-size: 8px;
+  }
+
+  .runMetrics strong {
+    font-size: 15px;
+  }
+
+  .controlsDock {
+    right: calc(14px + var(--safe-right));
+    bottom: calc(14px + var(--safe-bottom));
+    left: auto;
+  }
+
+  .mobileControls > span {
+    font-size: 9px;
+  }
+
+  .modalBackdrop {
+    padding: calc(12px + var(--safe-top)) 0 0;
+    place-items: end center;
+  }
+
+  .modalCard {
+    width: 100%;
+    max-height: calc(100dvh - var(--safe-top) - 12px);
+    padding:
+      28px
+      calc(22px + var(--safe-right))
+      calc(24px + var(--safe-bottom))
+      calc(22px + var(--safe-left));
+    border-radius: 28px 28px 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .victoryModal {
+    max-height: calc(100dvh - var(--safe-top) - 12px);
+  }
+
+  .resultFeedback span {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+}
+
+@media (max-width: 430px) {
+  .hudStats .statPill:nth-child(3) {
+    display: none;
+  }
+
+  .gameHeader .brandGlyph {
+    width: 23px;
+    height: 23px;
+  }
+
+  .entryArtworkBadge {
+    font-size: 8px;
+  }
+
+  .mazeLegend span:last-child {
+    display: none;
+  }
+
+  .playButton {
+    padding-inline: 17px;
+    font-size: 14px;
+  }
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  .gameHeader {
+    height: calc(58px + var(--safe-top));
+    padding-top: var(--safe-top);
+  }
+
+  .gameHeader .brandName {
+    display: none;
+  }
+
+  .statPill {
+    min-height: 36px;
+    padding-block: 4px;
+  }
+
+  .pauseButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .memoryStage {
+    display: grid;
+    padding:
+      calc(64px + var(--safe-top))
+      calc(12px + var(--safe-right))
+      calc(10px + var(--safe-bottom))
+      calc(12px + var(--safe-left));
+    grid-template-columns: minmax(180px, 0.55fr) minmax(300px, 1.45fr);
+    gap: 14px;
+    align-items: center;
+  }
+
+  .memoryCopy {
+    display: block;
+  }
+
+  .memoryCopy h1 {
+    margin-block: 9px;
+    font-size: 31px;
+  }
+
+  .memoryCopy p,
+  .biomeBadge {
+    display: none;
+  }
+
+  .readyButton {
+    margin-top: 10px;
+  }
+
+  .memoryFrame {
+    height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 76px);
+    min-height: 0;
+    padding: 9px 9px 34px;
+  }
+
+  .countdown {
+    right: calc(18px + var(--safe-right));
+    bottom: calc(14px + var(--safe-bottom));
+    width: 60px;
+    height: 60px;
+  }
+
+  .playTopline {
+    top: calc(65px + var(--safe-top));
+  }
+
+  .explorerHud {
+    display: none;
+  }
+
+  .playStage .runMetrics {
+    top: calc(64px + var(--safe-top));
+    bottom: auto;
+    left: calc(12px + var(--safe-left));
+    flex-direction: row;
+    gap: 14px;
+  }
+
+  .runMetrics span {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .mobileControls {
+    gap: 0;
+  }
+
+  .mobileControls > span {
+    display: none;
+  }
+
+  .joystick {
+    width: 116px;
+    height: 116px;
+  }
+
+  .joyHit {
+    width: 44px;
+    height: 44px;
+  }
+
+  .joyNorth,
+  .joySouth {
+    left: 36px;
+  }
+
+  .joyEast,
+  .joyWest {
+    top: 36px;
+  }
+
+  .joyKnob {
+    top: 36px;
+    left: 36px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .modalCard {
+    width: min(520px, calc(100% - var(--safe-left) - var(--safe-right)));
+    max-height: calc(100dvh - var(--safe-top) - 8px);
+    padding:
+      20px
+      24px
+      calc(18px + var(--safe-bottom));
+    border-radius: 24px 24px 0 0;
   }
 }

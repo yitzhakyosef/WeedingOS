@@ -770,8 +770,12 @@ export function MazeWorld3D({
         .add(new THREE.Vector3(0, cameraFraming.lookHeight, 0)),
     );
 
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const pixelRatioCap = isCoarsePointer ? 1.5 : 2;
     renderer.setPixelRatio(
-      graphics === "high" ? Math.min(window.devicePixelRatio || 1, 2) : 1,
+      graphics === "high"
+        ? Math.min(window.devicePixelRatio || 1, pixelRatioCap)
+        : 1,
     );
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

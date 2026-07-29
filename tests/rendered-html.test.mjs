@@ -29,6 +29,8 @@ test("server-renders the AmazeING game shell", async () => {
 
   const html = await response.text();
   assert.match(html, /<title>AmazeING — Memory Maze<\/title>/i);
+  assert.match(html, /viewport-fit=cover/i);
+  assert.match(html, /name="theme-color" content="#041513"/i);
   assert.match(html, /src="\/og\.png"/);
   assert.match(html, /Welcome, explorer/);
   assert.match(html, /Your next path is waiting/);
