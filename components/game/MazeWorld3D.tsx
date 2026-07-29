@@ -813,7 +813,11 @@ export function MazeWorld3D({
     scene.add(avatar);
 
     const visualPosition = initial.clone();
+    const previousVisualPosition = initial.clone();
+    const cameraForward = new THREE.Vector3();
     let visualAngle = FACING_ANGLE[facingRef.current];
+    let gaitBlend = 0;
+    let gaitPhase = 0;
     let frame = 0;
     let running = true;
     const clock = new THREE.Clock();
@@ -837,36 +841,98 @@ export function MazeWorld3D({
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsedTime = clock.elapsedTime;
       const target = worldPosition(maze, playerRef.current);
-      const distance = visualPosition.distanceTo(target);
-      visualPosition.lerp(target, 1 - Math.pow(0.0008, delta));
-
       const targetAngle = FACING_ANGLE[facingRef.current];
+      const resolvedTargetAngle = shortestAngle(visualAngle, targetAngle);
+      const turnDelta = resolvedTargetAngle - visualAngle;
       visualAngle = THREE.MathUtils.lerp(
         visualAngle,
-        shortestAngle(visualAngle, targetAngle),
+        resolvedTargetAngle,
+        1 - Math.pow(0.00008, delta),
+      );
+
+      const remainingTurn = Math.abs(
+        shortestAngle(visualAngle, targetAngle) - visualAngle,
+      );
+      const canStride = remainingTurn < 0.32;
+      if (canStride) {
+        visualPosition.lerp(target, 1 - Math.pow(0.00004, delta));
+      }
+
+      const distance = visualPosition.distanceTo(target);
+      const travelled = visualPosition.distanceTo(previousVisualPosition);
+      const isWalking = canStride && (distance > 0.045 || travelled > 0.002);
+      gaitBlend = THREE.MathUtils.lerp(
+        gaitBlend,
+        isWalking ? 1 : 0,
+        1 - Math.pow(0.003, delta),
+      );
+      if (isWalking) gaitPhase += delta * 12.5;
+      previousVisualPosition.copy(visualPosition);
+
+      const gait = Math.sin(gaitPhase);
+      const footfall = Math.abs(gait);
+      const idleBreath = Math.sin(elapsedTime * 2.4);
+      avatar.position.copy(visualPosition);
+      avatar.position.y =
+        0.03 + idleBreath * 0.018 + footfall * 0.065 * gaitBlend;
+      avatar.rotation.y = visualAngle;
+      avatar.rotation.z = THREE.MathUtils.lerp(
+        avatar.rotation.z,
+        -THREE.MathUtils.clamp(turnDelta, -1, 1) * 0.075,
         1 - Math.pow(0.002, delta),
       );
-      avatar.position.copy(visualPosition);
-      avatar.position.y = 0.03 + Math.sin(elapsedTime * (distance > 0.04 ? 12 : 2.4)) * (distance > 0.04 ? 0.07 : 0.025);
-      avatar.rotation.y = visualAngle;
+      const squash = footfall * gaitBlend;
+      avatar.scale.set(
+        0.92 * (1 + squash * 0.012),
+        0.92 * (1 - squash * 0.018 + idleBreath * 0.004),
+        0.92,
+      );
 
       const armLeft = avatar.getObjectByName("arm-left");
       const armRight = avatar.getObjectByName("arm-right");
+      const legLeft = avatar.getObjectByName("leg-left");
+      const legRight = avatar.getObjectByName("leg-right");
+      const limbEase = 1 - Math.pow(0.0015, delta);
+      const armSwing = gait * 0.52 * gaitBlend;
+      const legSwing = gait * 0.62 * gaitBlend;
       if (armLeft && armRight) {
-        const swing = distance > 0.04 ? Math.sin(elapsedTime * 12) * 0.45 : 0;
-        armLeft.rotation.x = swing;
-        armRight.rotation.x = -swing;
+        armLeft.rotation.x = THREE.MathUtils.lerp(
+          armLeft.rotation.x,
+          armSwing,
+          limbEase,
+        );
+        armRight.rotation.x = THREE.MathUtils.lerp(
+          armRight.rotation.x,
+          -armSwing,
+          limbEase,
+        );
+      }
+      if (legLeft && legRight) {
+        legLeft.rotation.x = THREE.MathUtils.lerp(
+          legLeft.rotation.x,
+          -legSwing,
+          limbEase,
+        );
+        legRight.rotation.x = THREE.MathUtils.lerp(
+          legRight.rotation.x,
+          legSwing,
+          limbEase,
+        );
       }
 
-      const forward = FACING_VECTOR[facingRef.current];
+      cameraForward.set(
+        -Math.sin(visualAngle),
+        0,
+        -Math.cos(visualAngle),
+      );
       const cameraTarget = visualPosition
         .clone()
-        .addScaledVector(forward, -cameraFraming.distance)
+        .addScaledVector(cameraForward, -cameraFraming.distance)
         .add(new THREE.Vector3(0, cameraFraming.height, 0));
       camera.position.lerp(cameraTarget, 1 - Math.pow(0.006, delta));
       const lookTarget = visualPosition
         .clone()
-        .addScaledVector(forward, cameraFraming.lookAhead)
+        .addScaledVector(cameraForward, cameraFraming.lookAhead)
         .add(new THREE.Vector3(0, cameraFraming.lookHeight, 0));
       camera.lookAt(lookTarget);
 

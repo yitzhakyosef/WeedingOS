@@ -32,6 +32,8 @@ test("server-renders the AmazeING game shell", async () => {
   assert.match(html, /src="\/og\.png"/);
   assert.match(html, /Welcome, explorer/);
   assert.match(html, /Your next path is waiting/);
+  assert.match(html, /Begin the journey/);
+  assert.match(html, /Next explorer/);
   assert.match(html, /Settings/);
   assert.match(html, /Statistics/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/);

@@ -1704,6 +1704,77 @@ button:disabled {
   letter-spacing: -0.07em;
 }
 
+.resultFeedback {
+  display: flex;
+  margin: -7px auto 14px;
+  align-items: center;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+}
+
+.resultFeedback strong {
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.resultFeedback.newBest strong {
+  color: var(--mint-bright);
+}
+
+.resultFeedback span {
+  color: #758f86;
+  font-size: 9px;
+}
+
+.victoryGoal {
+  display: grid;
+  width: min(100%, 330px);
+  min-height: 54px;
+  margin: 0 auto 14px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid rgba(134, 223, 193, 0.14);
+  border-radius: 14px;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  background: rgba(134, 223, 193, 0.045);
+}
+
+.victoryGoalPortrait {
+  width: 42px;
+  height: 46px;
+  border-radius: 10px;
+}
+
+.victoryGoal > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.victoryGoal small {
+  color: #718c82;
+  font-size: 7px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.victoryGoal strong {
+  color: var(--mint-bright);
+  font-size: 12px;
+  font-weight: 630;
+}
+
+.victoryGoal > b {
+  color: #91a79f;
+  font-size: 8px;
+  font-weight: 570;
+  text-transform: uppercase;
+}
+
 .victoryStats {
   display: grid;
   margin: 0 0 18px;
@@ -1937,6 +2008,65 @@ button:disabled {
   color: #88a39a;
   font-size: 8px;
   letter-spacing: 0.08em;
+}
+
+.nextExplorerHint {
+  display: grid;
+  min-height: 56px;
+  margin: -7px 0 14px;
+  padding: 8px 11px 8px 8px;
+  border: 1px solid rgba(244, 189, 115, 0.13);
+  border-radius: 13px;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: center;
+  background: rgba(244, 189, 115, 0.045);
+}
+
+.nextExplorerPortrait {
+  width: 42px;
+  height: 46px;
+  border-radius: 10px;
+}
+
+.nextExplorerHint > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nextExplorerHint small {
+  overflow: hidden;
+  color: #a58f73;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.nextExplorerHint strong {
+  color: #eadbc4;
+  font-size: 11px;
+  font-weight: 610;
+}
+
+.nextExplorerHint > div > span {
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.nextExplorerHint > div > span i {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--mint), var(--amber));
+  transition: width 500ms ease;
 }
 
 .worldOrb {
@@ -2885,6 +3015,10 @@ button:disabled {
 
   .playButton {
     min-height: 52px;
+  }
+
+  .nextExplorerHint {
+    display: none;
   }
 
   .menuNav button {

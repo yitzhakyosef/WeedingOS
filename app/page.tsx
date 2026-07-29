@@ -182,6 +182,11 @@ export default function Home() {
   const [phase, setPhase] = useState<Phase>("memory");
   const [difficulty, setDifficulty] = useState<Difficulty>("easy");
   const [runBiome, setRunBiome] = useState(biomeForLevel(1));
+  const [runLevel, setRunLevel] = useState(1);
+  const [runMemoryDuration, setRunMemoryDuration] = useState(
+    DIFFICULTY_CONFIG.easy.memorySeconds,
+  );
+  const [runIsReplay, setRunIsReplay] = useState(false);
   const [maze, setMaze] = useState<Maze | null>(null);
   const [player, setPlayer] = useState<Point>({ x: 0, y: 0 });
   const [facing, setFacing] = useState<Direction>("north");
@@ -193,6 +198,7 @@ export default function Home() {
   const [attempts, setAttempts] = useState(1);
   const [finalScore, setFinalScore] = useState(0);
   const [finalStars, setFinalStars] = useState(1);
+  const [isNewBest, setIsNewBest] = useState(false);
   const [settings, setSettings] =
     useState<GameSettings>(DEFAULT_SETTINGS);
   const [stats, setStats] = useState<GameStats>(DEFAULT_STATS);
@@ -340,6 +346,26 @@ export default function Home() {
   const currentBiome = BIOMES[biomeForLevel(stats.level)];
   const activeBiome = BIOMES[runBiome];
   const upcomingCharacter = nextLockedCharacter(stats.level);
+  const unlockedCharacterCount = CHARACTERS.filter((character) =>
+    isCharacterUnlocked(character, stats.level),
+  ).length;
+  const lastUnlockLevel = Math.max(
+    1,
+    ...CHARACTERS.filter((character) =>
+      isCharacterUnlocked(character, stats.level),
+    ).map((character) => character.unlockLevel),
+  );
+  const levelsUntilUnlock = upcomingCharacter
+    ? Math.max(1, upcomingCharacter.unlockLevel - stats.level)
+    : 0;
+  const nextUnlockProgress = upcomingCharacter
+    ? Math.min(
+        100,
+        ((stats.level - lastUnlockLevel) /
+          Math.max(1, upcomingCharacter.unlockLevel - lastUnlockLevel)) *
+          100,
+      )
+    : 100;
 
   const beginTransition = useCallback(() => {
     setMemoryBonus(Math.max(0, memoryLeft));
@@ -350,16 +376,29 @@ export default function Home() {
   const startGame = useCallback(
     (nextDifficulty: Difficulty, mode: "new" | "retry" | "next" = "new") => {
       const config = DIFFICULTY_CONFIG[nextDifficulty];
-      const nextMaze = generateMaze(config.size);
-      const level =
-        mode === "new" && stats.gamesPlayed === 0 ? 1 : stats.level;
-      const memoryTime = Math.max(
-        3,
-        config.memorySeconds - Math.floor((level - 1) / 4),
-      );
+      const retryingExistingMaze = mode === "retry" && maze !== null;
+      const nextMaze = retryingExistingMaze && maze
+        ? maze
+        : generateMaze(config.size);
+      const level = retryingExistingMaze
+        ? runLevel
+        : mode === "new" && stats.gamesPlayed === 0
+          ? 1
+          : stats.level;
+      const memoryTime = retryingExistingMaze
+        ? runMemoryDuration
+        : Math.max(
+            3,
+            config.memorySeconds - Math.floor((level - 1) / 4),
+          );
 
       setDifficulty(nextDifficulty);
       setRunBiome(biomeForLevel(level));
+      setRunLevel(level);
+      setRunMemoryDuration(memoryTime);
+      setRunIsReplay(
+        retryingExistingMaze && (phase === "victory" || runIsReplay),
+      );
       setMaze(nextMaze);
       setPlayer(nextMaze.start);
       setFacing("north");
@@ -371,6 +410,7 @@ export default function Home() {
       setAttempts((current) => (mode === "retry" ? current + 1 : 1));
       setFinalScore(0);
       setFinalStars(1);
+      setIsNewBest(false);
       setNewUnlock(null);
       setPhase("memory");
       setScreen("game");
@@ -384,6 +424,11 @@ export default function Home() {
     },
     [
       playTone,
+      maze,
+      phase,
+      runIsReplay,
+      runLevel,
+      runMemoryDuration,
       setAmbient,
       settings.music,
       stats.gamesPlayed,
@@ -438,7 +483,7 @@ export default function Home() {
       const speed = Math.min(1, targetTime / Math.max(1, solveTime));
       const memory = Math.min(
         1,
-        memoryBonus / Math.max(1, memoryDuration),
+        memoryBonus / Math.max(1, runMemoryDuration),
       );
       const score = Math.max(
         100,
@@ -451,12 +496,15 @@ export default function Home() {
 
       setFinalScore(score);
       setFinalStars(stars);
+      setIsNewBest(score > stats.bestScore);
       setElapsed(solveTime);
       setPhase("victory");
       setAnnouncement(`Maze complete. ${stars} stars and ${score} points.`);
-      const unlockedCharacter = CHARACTERS.find(
-        (character) => character.unlockLevel === stats.level + 1,
-      );
+      const unlockedCharacter = runIsReplay
+        ? undefined
+        : CHARACTERS.find(
+            (character) => character.unlockLevel === runLevel + 1,
+          );
       setNewUnlock(unlockedCharacter?.id ?? null);
       playTone(523, 0.34, 0.028);
       playTone(659, 0.38, 0.025, 0.12);
@@ -472,7 +520,9 @@ export default function Home() {
             current.fastest === 0
               ? solveTime
               : Math.min(current.fastest, solveTime),
-          level: current.level + 1,
+          level: runIsReplay
+            ? current.level
+            : Math.max(current.level, runLevel + 1),
           longestStreak: Math.max(current.longestStreak, streak),
           totalSolveTime: current.totalSolveTime + solveTime,
           totalSteps: current.totalSteps + finishedSteps,
@@ -483,9 +533,11 @@ export default function Home() {
     [
       maze,
       memoryBonus,
-      memoryDuration,
       playTone,
-      stats.level,
+      runIsReplay,
+      runLevel,
+      runMemoryDuration,
+      stats.bestScore,
     ],
   );
 
@@ -493,7 +545,7 @@ export default function Home() {
     (direction: Direction) => {
       if (phase !== "play" || !maze) return;
       const now = Date.now();
-      const movementDelay = 175 - settings.sensitivity * 0.85;
+      const movementDelay = 360 - settings.sensitivity * 1.5;
       if (now - moveLock.current < movementDelay) return;
       moveLock.current = now;
       setFacing(direction);
@@ -525,9 +577,10 @@ export default function Home() {
           0.1,
           (Date.now() - playStartedAt.current) / 1000,
         );
+        moveLock.current = Date.now() + 620;
         window.setTimeout(
           () => completeRun(nextSteps, nextWrongTurns, solveTime),
-          260,
+          620,
         );
       }
     },
@@ -647,14 +700,7 @@ export default function Home() {
               </div>
               <div>
                 <span>Explorers</span>
-                <strong>
-                  {
-                    CHARACTERS.filter((character) =>
-                      isCharacterUnlocked(character, stats.level),
-                    ).length
-                  }
-                  /{CHARACTERS.length}
-                </strong>
+                <strong>{unlockedCharacterCount}/{CHARACTERS.length}</strong>
               </div>
             </div>
           </div>
@@ -714,12 +760,37 @@ export default function Home() {
                 </div>
                 <b>3D</b>
               </div>
+              <div className="nextExplorerHint">
+                <CharacterPortrait
+                  character={upcomingCharacter ?? selectedCharacter}
+                  className="nextExplorerPortrait"
+                />
+                <div>
+                  <small>
+                    {upcomingCharacter
+                      ? `Next explorer · ${levelsUntilUnlock} ${levelsUntilUnlock === 1 ? "level" : "levels"} away`
+                      : "Explorer collection"}
+                  </small>
+                  <strong>
+                    {upcomingCharacter
+                      ? `Unlock ${upcomingCharacter.name}`
+                      : "All explorers unlocked"}
+                  </strong>
+                  <span aria-hidden="true">
+                    <i style={{ width: `${nextUnlockProgress}%` }} />
+                  </span>
+                </div>
+              </div>
               <button
                 type="button"
                 className="primaryButton playButton"
                 onClick={() => startGame(difficulty)}
               >
-                <span>Play</span>
+                <span>
+                  {stats.gamesPlayed > 0
+                    ? `Continue journey · Level ${stats.level}`
+                    : "Begin the journey"}
+                </span>
                 <span className="buttonArrow" aria-hidden="true">
                   ↗
                 </span>
@@ -739,10 +810,7 @@ export default function Home() {
               <button type="button" onClick={() => setScreen("characters")}>
                 <span>Characters</span>
                 <small>
-                  {CHARACTERS.filter((character) =>
-                    isCharacterUnlocked(character, stats.level),
-                  ).length}{" "}
-                  of {CHARACTERS.length} unlocked
+                  {unlockedCharacterCount} of {CHARACTERS.length} unlocked
                 </small>
                 <b aria-hidden="true">→</b>
               </button>
@@ -1137,7 +1205,7 @@ export default function Home() {
       <header className="gameHeader">
         <Brand compact />
         <div className="hudStats">
-          <StatPill label="Level" value={stats.level.toString().padStart(2, "0")} />
+          <StatPill label="Level" value={runLevel.toString().padStart(2, "0")} />
           <StatPill label="Time" value={formatTime(elapsed)} />
           <StatPill label="Attempts" value={attempts} />
         </div>
@@ -1326,6 +1394,23 @@ export default function Home() {
               <strong>{finalScore}</strong>
               <small>Best {Math.max(stats.bestScore, finalScore)}</small>
             </div>
+            <div
+              className={`resultFeedback ${isNewBest ? "newBest" : ""}`}
+              role="status"
+            >
+              <strong>
+                {isNewBest
+                  ? "New personal best"
+                  : finalStars === 3
+                    ? "Three-star mastery"
+                    : `${(finalStars === 1 ? 650 : 850) - finalScore} points to the next star`}
+              </strong>
+              <span>
+                {finalStars === 3
+                  ? "Replay the same path to sharpen your time."
+                  : "Fewer wrong turns and a quicker route raise your score."}
+              </span>
+            </div>
             {newUnlock && (
               <div className="unlockReveal">
                 <CharacterPortrait
@@ -1336,6 +1421,22 @@ export default function Home() {
                   <small>New explorer unlocked</small>
                   <strong>{characterById(newUnlock).name}</strong>
                 </span>
+              </div>
+            )}
+            {!newUnlock && upcomingCharacter && (
+              <div className="victoryGoal">
+                <CharacterPortrait
+                  character={upcomingCharacter}
+                  className="victoryGoalPortrait"
+                />
+                <span>
+                  <small>Next explorer</small>
+                  <strong>{upcomingCharacter.name}</strong>
+                </span>
+                <b>
+                  {levelsUntilUnlock}{" "}
+                  {levelsUntilUnlock === 1 ? "level" : "levels"}
+                </b>
               </div>
             )}
             <div className="victoryStats">
@@ -1349,14 +1450,14 @@ export default function Home() {
                 type="button"
                 onClick={() => startGame(difficulty, "next")}
               >
-                Next maze <span aria-hidden="true">→</span>
+                Continue journey <span aria-hidden="true">→</span>
               </button>
               <button
                 className="secondaryButton"
                 type="button"
                 onClick={() => startGame(difficulty, "retry")}
               >
-                Play again
+                Replay this maze
               </button>
             </div>
             <button className="textButton centered" type="button" onClick={goToMenu}>
