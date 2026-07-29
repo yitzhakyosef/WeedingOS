@@ -27,6 +27,36 @@ type ThemePalette = {
 const CELL_SIZE = 4;
 const WALL_HEIGHT = 3.4;
 
+function getCameraFraming(aspect: number) {
+  if (aspect < 0.82) {
+    return {
+      distance: 2.85,
+      fieldOfView: 78,
+      height: 4.15,
+      lookAhead: 2.1,
+      lookHeight: 0.92,
+    };
+  }
+
+  if (aspect < 1.25) {
+    return {
+      distance: 2.7,
+      fieldOfView: 75,
+      height: 4,
+      lookAhead: 2,
+      lookHeight: 0.94,
+    };
+  }
+
+  return {
+    distance: 2.55,
+    fieldOfView: 72,
+    height: 3.85,
+    lookAhead: 1.9,
+    lookHeight: 0.96,
+  };
+}
+
 const THEMES: Record<BiomeId, ThemePalette> = {
   forest: {
     accent: 0x8fe5ae,
@@ -716,22 +746,28 @@ export function MazeWorld3D({
     scene.background = new THREE.Color(palette.fog);
     scene.fog = new THREE.Fog(
       palette.fog,
-      graphics === "high" ? 9 : 7,
-      graphics === "high" ? 28 : 21,
+      graphics === "high" ? 11 : 8,
+      graphics === "high" ? 32 : 24,
     );
 
-    const camera = new THREE.PerspectiveCamera(68, 1, 0.08, 80);
+    let cameraFraming = getCameraFraming(1);
+    const camera = new THREE.PerspectiveCamera(
+      cameraFraming.fieldOfView,
+      1,
+      0.08,
+      80,
+    );
     const initial = worldPosition(maze, playerRef.current);
     const initialForward = FACING_VECTOR[facingRef.current];
     camera.position
       .copy(initial)
-      .addScaledVector(initialForward, -1.65)
-      .add(new THREE.Vector3(0, 2.85, 0));
+      .addScaledVector(initialForward, -cameraFraming.distance)
+      .add(new THREE.Vector3(0, cameraFraming.height, 0));
     camera.lookAt(
       initial
         .clone()
-        .addScaledVector(initialForward, 1.1)
-        .add(new THREE.Vector3(0, 1.05, 0)),
+        .addScaledVector(initialForward, cameraFraming.lookAhead)
+        .add(new THREE.Vector3(0, cameraFraming.lookHeight, 0)),
     );
 
     renderer.setPixelRatio(
@@ -788,6 +824,8 @@ export function MazeWorld3D({
       const height = Math.max(1, Math.round(rect.height));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
+      cameraFraming = getCameraFraming(camera.aspect);
+      camera.fov = cameraFraming.fieldOfView;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -823,13 +861,13 @@ export function MazeWorld3D({
       const forward = FACING_VECTOR[facingRef.current];
       const cameraTarget = visualPosition
         .clone()
-        .addScaledVector(forward, -1.68)
-        .add(new THREE.Vector3(0, 2.78, 0));
+        .addScaledVector(forward, -cameraFraming.distance)
+        .add(new THREE.Vector3(0, cameraFraming.height, 0));
       camera.position.lerp(cameraTarget, 1 - Math.pow(0.006, delta));
       const lookTarget = visualPosition
         .clone()
-        .addScaledVector(forward, 1.25)
-        .add(new THREE.Vector3(0, 1.03, 0));
+        .addScaledVector(forward, cameraFraming.lookAhead)
+        .add(new THREE.Vector3(0, cameraFraming.lookHeight, 0));
       camera.lookAt(lookTarget);
 
       world.exitGroup.rotation.y += delta * 0.75;
