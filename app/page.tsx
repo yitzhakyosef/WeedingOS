@@ -1,0 +1,1081 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  MemoryMazeCanvas,
+  MazeWorldCanvas,
+} from "../components/game/MazeCanvases";
+import { VirtualJoystick } from "../components/game/VirtualJoystick";
+import {
+  canMove,
+  DIFFICULTY_CONFIG,
+  generateMaze,
+  isSamePoint,
+  movePoint,
+  type Difficulty,
+  type Direction,
+  type Maze,
+  type Point,
+} from "../lib/maze";
+
+type Screen = "menu" | "game" | "settings" | "statistics" | "exit";
+type Phase = "memory" | "transition" | "play" | "paused" | "victory";
+
+type GameSettings = {
+  graphics: "high" | "low";
+  music: boolean;
+  sensitivity: number;
+  sound: boolean;
+};
+
+type GameStats = {
+  bestScore: number;
+  currentStreak: number;
+  fastest: number;
+  gamesPlayed: number;
+  level: number;
+  longestStreak: number;
+  totalSolveTime: number;
+  totalSteps: number;
+  wins: number;
+};
+
+type AudioRig = {
+  ambient?: OscillatorNode;
+  ambientGain?: GainNode;
+  context: AudioContext;
+};
+
+const SETTINGS_KEY = "amazeing-settings-v1";
+const STATS_KEY = "amazeing-stats-v1";
+
+const DEFAULT_SETTINGS: GameSettings = {
+  graphics: "high",
+  music: true,
+  sensitivity: 55,
+  sound: true,
+};
+
+const DEFAULT_STATS: GameStats = {
+  bestScore: 0,
+  currentStreak: 0,
+  fastest: 0,
+  gamesPlayed: 0,
+  level: 1,
+  longestStreak: 0,
+  totalSolveTime: 0,
+  totalSteps: 0,
+  wins: 0,
+};
+
+const KEY_DIRECTIONS: Record<string, Direction> = {
+  ArrowUp: "north",
+  w: "north",
+  W: "north",
+  ArrowRight: "east",
+  d: "east",
+  D: "east",
+  ArrowDown: "south",
+  s: "south",
+  S: "south",
+  ArrowLeft: "west",
+  a: "west",
+  A: "west",
+};
+
+function formatTime(seconds: number) {
+  if (!Number.isFinite(seconds)) return "—";
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds - minutes * 60;
+  return minutes
+    ? `${minutes}:${remainder.toFixed(1).padStart(4, "0")}`
+    : `${remainder.toFixed(1)}s`;
+}
+
+function Brand({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={`brand ${compact ? "brandCompact" : ""}`}>
+      <span className="brandGlyph" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="brandName">
+        Amaze<span>ING</span>
+      </span>
+    </div>
+  );
+}
+
+function StatPill({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) {
+  return (
+    <div className="statPill">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+export default function Home() {
+  const [screen, setScreen] = useState<Screen>("menu");
+  const [phase, setPhase] = useState<Phase>("memory");
+  const [difficulty, setDifficulty] = useState<Difficulty>("easy");
+  const [maze, setMaze] = useState<Maze | null>(null);
+  const [player, setPlayer] = useState<Point>({ x: 0, y: 0 });
+  const [memoryLeft, setMemoryLeft] = useState(0);
+  const [memoryBonus, setMemoryBonus] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [steps, setSteps] = useState(0);
+  const [wrongTurns, setWrongTurns] = useState(0);
+  const [attempts, setAttempts] = useState(1);
+  const [finalScore, setFinalScore] = useState(0);
+  const [finalStars, setFinalStars] = useState(1);
+  const [settings, setSettings] =
+    useState<GameSettings>(DEFAULT_SETTINGS);
+  const [stats, setStats] = useState<GameStats>(DEFAULT_STATS);
+  const [hydrated, setHydrated] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [wallBump, setWallBump] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const playStartedAt = useRef(0);
+  const moveLock = useRef(0);
+  const visited = useRef(new Set<string>());
+  const audioRig = useRef<AudioRig | null>(null);
+
+  useEffect(() => {
+    try {
+      const savedSettings = window.localStorage.getItem(SETTINGS_KEY);
+      const savedStats = window.localStorage.getItem(STATS_KEY);
+      if (savedSettings) {
+        setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) });
+      }
+      if (savedStats) {
+        setStats({ ...DEFAULT_STATS, ...JSON.parse(savedStats) });
+      }
+    } catch {
+      // A private browsing policy may disable storage; the game still works.
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }, [hydrated, settings]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    window.localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  }, [hydrated, stats]);
+
+  const ensureAudio = useCallback(() => {
+    if (audioRig.current) {
+      void audioRig.current.context.resume();
+      return audioRig.current;
+    }
+    const AudioContextConstructor =
+      window.AudioContext ||
+      (
+        window as typeof window & {
+          webkitAudioContext?: typeof AudioContext;
+        }
+      ).webkitAudioContext;
+    if (!AudioContextConstructor) return null;
+    const context = new AudioContextConstructor();
+    audioRig.current = { context };
+    return audioRig.current;
+  }, []);
+
+  const playTone = useCallback(
+    (
+      frequency: number,
+      duration = 0.12,
+      volume = 0.025,
+      delay = 0,
+    ) => {
+      if (!settings.sound) return;
+      const rig = ensureAudio();
+      if (!rig) return;
+      const oscillator = rig.context.createOscillator();
+      const gain = rig.context.createGain();
+      const start = rig.context.currentTime + delay;
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(rig.context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.02);
+    },
+    [ensureAudio, settings.sound],
+  );
+
+  const setAmbient = useCallback(
+    (enabled: boolean) => {
+      const existing = audioRig.current;
+      if (!enabled) {
+        if (existing?.ambientGain) {
+          existing.ambientGain.gain.setTargetAtTime(
+            0.0001,
+            existing.context.currentTime,
+            0.25,
+          );
+        }
+        return;
+      }
+      const rig = ensureAudio();
+      if (!rig || rig.ambient) {
+        if (rig?.ambientGain) {
+          rig.ambientGain.gain.setTargetAtTime(
+            0.008,
+            rig.context.currentTime,
+            0.45,
+          );
+        }
+        return;
+      }
+      const oscillator = rig.context.createOscillator();
+      const gain = rig.context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = 92;
+      gain.gain.value = 0.0001;
+      oscillator.connect(gain);
+      gain.connect(rig.context.destination);
+      oscillator.start();
+      gain.gain.setTargetAtTime(0.008, rig.context.currentTime, 0.6);
+      rig.ambient = oscillator;
+      rig.ambientGain = gain;
+    },
+    [ensureAudio],
+  );
+
+  useEffect(() => {
+    if (!hydrated) return;
+    setAmbient(settings.music && screen === "game");
+  }, [hydrated, screen, setAmbient, settings.music]);
+
+  const memoryDuration = useMemo(() => {
+    const base = DIFFICULTY_CONFIG[difficulty].memorySeconds;
+    return Math.max(3, base - Math.floor((stats.level - 1) / 4));
+  }, [difficulty, stats.level]);
+
+  const beginTransition = useCallback(() => {
+    setMemoryBonus(Math.max(0, memoryLeft));
+    setPhase("transition");
+    playTone(440, 0.18, 0.018);
+  }, [memoryLeft, playTone]);
+
+  const startGame = useCallback(
+    (nextDifficulty: Difficulty, mode: "new" | "retry" | "next" = "new") => {
+      const config = DIFFICULTY_CONFIG[nextDifficulty];
+      const nextMaze = generateMaze(config.size);
+      const level =
+        mode === "new" && stats.gamesPlayed === 0 ? 1 : stats.level;
+      const memoryTime = Math.max(
+        3,
+        config.memorySeconds - Math.floor((level - 1) / 4),
+      );
+
+      setDifficulty(nextDifficulty);
+      setMaze(nextMaze);
+      setPlayer(nextMaze.start);
+      setMemoryLeft(memoryTime);
+      setMemoryBonus(0);
+      setElapsed(0);
+      setSteps(0);
+      setWrongTurns(0);
+      setAttempts((current) => (mode === "retry" ? current + 1 : 1));
+      setFinalScore(0);
+      setFinalStars(1);
+      setPhase("memory");
+      setScreen("game");
+      visited.current = new Set([`${nextMaze.start.x}:${nextMaze.start.y}`]);
+      setStats((current) => ({
+        ...current,
+        gamesPlayed: current.gamesPlayed + 1,
+      }));
+      setAmbient(settings.music);
+      playTone(330, 0.12, 0.018);
+    },
+    [
+      playTone,
+      setAmbient,
+      settings.music,
+      stats.gamesPlayed,
+      stats.level,
+    ],
+  );
+
+  useEffect(() => {
+    if (phase !== "memory") return;
+    const interval = window.setInterval(() => {
+      setMemoryLeft((current) => {
+        const next = Math.max(0, current - 0.1);
+        if (Math.ceil(next) !== Math.ceil(current) && next > 0) {
+          playTone(next <= 1 ? 660 : 520, 0.08, 0.016);
+        }
+        return next;
+      });
+    }, 100);
+    return () => window.clearInterval(interval);
+  }, [phase, playTone]);
+
+  useEffect(() => {
+    if (phase === "memory" && memoryLeft <= 0) {
+      beginTransition();
+    }
+  }, [beginTransition, memoryLeft, phase]);
+
+  useEffect(() => {
+    if (phase !== "transition") return;
+    const timer = window.setTimeout(() => {
+      playStartedAt.current = Date.now();
+      setElapsed(0);
+      setPhase("play");
+      setAnnouncement("The maze is hidden. Find the amber exit.");
+    }, 1450);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "play") return;
+    const interval = window.setInterval(() => {
+      setElapsed((Date.now() - playStartedAt.current) / 1000);
+    }, 100);
+    return () => window.clearInterval(interval);
+  }, [phase]);
+
+  const completeRun = useCallback(
+    (finishedSteps: number, finishedWrongTurns: number, solveTime: number) => {
+      if (!maze) return;
+      const efficiency = Math.min(1, maze.solutionLength / finishedSteps);
+      const targetTime = maze.solutionLength * 1.15 + 12;
+      const speed = Math.min(1, targetTime / Math.max(1, solveTime));
+      const memory = Math.min(
+        1,
+        memoryBonus / Math.max(1, memoryDuration),
+      );
+      const score = Math.max(
+        100,
+        Math.round(
+          1000 * (efficiency * 0.46 + speed * 0.44 + memory * 0.1) -
+            finishedWrongTurns * 18,
+        ),
+      );
+      const stars = score >= 850 ? 3 : score >= 650 ? 2 : 1;
+
+      setFinalScore(score);
+      setFinalStars(stars);
+      setElapsed(solveTime);
+      setPhase("victory");
+      setAnnouncement(`Maze complete. ${stars} stars and ${score} points.`);
+      playTone(523, 0.34, 0.028);
+      playTone(659, 0.38, 0.025, 0.12);
+      playTone(784, 0.48, 0.023, 0.24);
+
+      setStats((current) => {
+        const streak = current.currentStreak + 1;
+        return {
+          ...current,
+          bestScore: Math.max(current.bestScore, score),
+          currentStreak: streak,
+          fastest:
+            current.fastest === 0
+              ? solveTime
+              : Math.min(current.fastest, solveTime),
+          level: current.level + 1,
+          longestStreak: Math.max(current.longestStreak, streak),
+          totalSolveTime: current.totalSolveTime + solveTime,
+          totalSteps: current.totalSteps + finishedSteps,
+          wins: current.wins + 1,
+        };
+      });
+    },
+    [
+      maze,
+      memoryBonus,
+      memoryDuration,
+      playTone,
+    ],
+  );
+
+  const movePlayer = useCallback(
+    (direction: Direction) => {
+      if (phase !== "play" || !maze) return;
+      const now = Date.now();
+      const movementDelay = 175 - settings.sensitivity * 0.85;
+      if (now - moveLock.current < movementDelay) return;
+      moveLock.current = now;
+
+      if (!canMove(maze, player, direction)) {
+        setWallBump(true);
+        window.setTimeout(() => setWallBump(false), 160);
+        playTone(145, 0.08, 0.012);
+        return;
+      }
+
+      const next = movePoint(player, direction);
+      const currentDistance = maze.distances[player.y][player.x];
+      const nextDistance = maze.distances[next.y][next.x];
+      const key = `${next.x}:${next.y}`;
+      const isNewWrongTurn =
+        !visited.current.has(key) && nextDistance > currentDistance;
+      const nextSteps = steps + 1;
+      const nextWrongTurns = wrongTurns + (isNewWrongTurn ? 1 : 0);
+      visited.current.add(key);
+
+      setPlayer(next);
+      setSteps(nextSteps);
+      if (isNewWrongTurn) setWrongTurns(nextWrongTurns);
+      playTone(210 + ((next.x + next.y) % 2) * 18, 0.055, 0.007);
+
+      if (isSamePoint(next, maze.exit)) {
+        const solveTime = Math.max(
+          0.1,
+          (Date.now() - playStartedAt.current) / 1000,
+        );
+        window.setTimeout(
+          () => completeRun(nextSteps, nextWrongTurns, solveTime),
+          260,
+        );
+      }
+    },
+    [
+      completeRun,
+      maze,
+      phase,
+      player,
+      playTone,
+      settings.sensitivity,
+      steps,
+      wrongTurns,
+    ],
+  );
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (screen !== "game") return;
+      if (phase === "play" && KEY_DIRECTIONS[event.key]) {
+        event.preventDefault();
+        movePlayer(KEY_DIRECTIONS[event.key]);
+      }
+      if (event.key === "Escape") {
+        if (phase === "play") {
+          setPhase("paused");
+        } else if (phase === "paused") {
+          playStartedAt.current = Date.now() - elapsed * 1000;
+          setPhase("play");
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [elapsed, movePlayer, phase, screen]);
+
+  const progress = maze
+    ? Math.max(
+        0,
+        Math.min(
+          100,
+          ((maze.solutionLength - maze.distances[player.y]?.[player.x]) /
+            maze.solutionLength) *
+            100,
+        ),
+      )
+    : 0;
+
+  const averageTime =
+    stats.wins > 0 ? stats.totalSolveTime / stats.wins : 0;
+  const winRate =
+    stats.gamesPlayed > 0
+      ? Math.round((stats.wins / stats.gamesPlayed) * 100)
+      : 0;
+
+  const goToMenu = () => {
+    setScreen("menu");
+    setConfirmReset(false);
+  };
+
+  const resume = () => {
+    playStartedAt.current = Date.now() - elapsed * 1000;
+    setPhase("play");
+  };
+
+  if (screen === "menu") {
+    return (
+      <main className="appShell menuShell">
+        <div className="ambientOrb orbOne" />
+        <div className="ambientOrb orbTwo" />
+        <header className="menuHeader">
+          <Brand />
+          <button
+            className="soundButton"
+            type="button"
+            onClick={() =>
+              setSettings((current) => ({
+                ...current,
+                sound: !current.sound,
+              }))
+            }
+            aria-label={settings.sound ? "Mute sound" : "Turn sound on"}
+          >
+            <span aria-hidden="true">{settings.sound ? "◖))" : "◖×"}</span>
+          </button>
+        </header>
+
+        <section className="menuContent">
+          <div className="menuHero">
+            <div className="eyebrow">
+              <span className="pulseDot" />
+              Spatial memory, reimagined
+            </div>
+            <h1>
+              Remember the path.
+              <br />
+              <em>Trust the turn.</em>
+            </h1>
+            <p>
+              Study a living maze, then navigate it from memory. Every route is
+              new. Every wrong turn is yours.
+            </p>
+            <div className="levelStrip">
+              <div>
+                <span>Current level</span>
+                <strong>{stats.level.toString().padStart(2, "0")}</strong>
+              </div>
+              <div className="levelTrack" aria-hidden="true">
+                <span style={{ width: `${20 + (stats.level % 5) * 16}%` }} />
+              </div>
+              <div>
+                <span>Best</span>
+                <strong>{stats.bestScore || "—"}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="menuPanel">
+            <div className="playCard">
+              <div className="playCardTop">
+                <div>
+                  <span className="cardLabel">New memory run</span>
+                  <h2>{DIFFICULTY_CONFIG[difficulty].label} maze</h2>
+                </div>
+                <span className="mazeSize">
+                  {DIFFICULTY_CONFIG[difficulty].size} ×{" "}
+                  {DIFFICULTY_CONFIG[difficulty].size}
+                </span>
+              </div>
+              <div className="difficultyTabs" aria-label="Choose difficulty">
+                {(Object.keys(DIFFICULTY_CONFIG) as Difficulty[]).map(
+                  (option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      className={difficulty === option ? "active" : ""}
+                      aria-pressed={difficulty === option}
+                      onClick={() => {
+                        setDifficulty(option);
+                        playTone(310, 0.08, 0.012);
+                      }}
+                    >
+                      {DIFFICULTY_CONFIG[option].label}
+                    </button>
+                  ),
+                )}
+              </div>
+              <button
+                type="button"
+                className="primaryButton playButton"
+                onClick={() => startGame(difficulty)}
+              >
+                <span>Play</span>
+                <span className="buttonArrow" aria-hidden="true">
+                  ↗
+                </span>
+              </button>
+              <div className="playMeta">
+                <span>
+                  <i className="metaDot mint" />{" "}
+                  {memoryDuration}s to memorize
+                </span>
+                <span>
+                  <i className="metaDot amber" /> One true path
+                </span>
+              </div>
+            </div>
+
+            <nav className="menuNav" aria-label="Game menu">
+              <button type="button" onClick={() => setScreen("statistics")}>
+                <span>Statistics</span>
+                <small>
+                  {stats.gamesPlayed
+                    ? `${winRate}% win rate`
+                    : "Your journey"}
+                </small>
+                <b aria-hidden="true">→</b>
+              </button>
+              <button type="button" onClick={() => setScreen("settings")}>
+                <span>Settings</span>
+                <small>Sound & controls</small>
+                <b aria-hidden="true">→</b>
+              </button>
+              <button type="button" onClick={() => setScreen("exit")}>
+                <span>Exit</span>
+                <small>Progress saves locally</small>
+                <b aria-hidden="true">→</b>
+              </button>
+            </nav>
+          </div>
+        </section>
+
+        <footer className="menuFooter">
+          <span>WASD / Arrow keys</span>
+          <span className="footerLine" />
+          <span>Touch controls ready</span>
+        </footer>
+      </main>
+    );
+  }
+
+  if (screen === "statistics") {
+    return (
+      <main className="appShell subpageShell">
+        <header className="subpageHeader">
+          <Brand compact />
+          <button className="textButton" type="button" onClick={goToMenu}>
+            <span aria-hidden="true">←</span> Main menu
+          </button>
+        </header>
+        <section className="subpageContent">
+          <div className="sectionIntro">
+            <span className="sectionIndex">02 / MEMORY LOG</span>
+            <h1>Your journey</h1>
+            <p>
+              Every solved maze leaves a trace. These statistics are stored
+              privately on this device.
+            </p>
+          </div>
+          <div className="statsGrid">
+            <article className="statCard statCardHero">
+              <span className="statNumber">{stats.gamesPlayed}</span>
+              <h2>Games played</h2>
+              <div className="ringChart" style={{ "--rate": `${winRate}%` } as React.CSSProperties}>
+                <span>{winRate}%</span>
+                <small>win rate</small>
+              </div>
+            </article>
+            <article className="statCard">
+              <span className="statKicker">Fastest solve</span>
+              <strong>{stats.fastest ? formatTime(stats.fastest) : "—"}</strong>
+              <span className="statNote">Personal record</span>
+            </article>
+            <article className="statCard">
+              <span className="statKicker">Average solve</span>
+              <strong>{averageTime ? formatTime(averageTime) : "—"}</strong>
+              <span className="statNote">Across completed mazes</span>
+            </article>
+            <article className="statCard">
+              <span className="statKicker">Longest streak</span>
+              <strong>{stats.longestStreak}</strong>
+              <span className="statNote">Mazes without stopping</span>
+            </article>
+            <article className="statCard">
+              <span className="statKicker">Total steps</span>
+              <strong>{stats.totalSteps.toLocaleString()}</strong>
+              <span className="statNote">Carefully remembered</span>
+            </article>
+            <article className="statCard">
+              <span className="statKicker">Best score</span>
+              <strong>{stats.bestScore || "—"}</strong>
+              <span className="statNote">Peak run performance</span>
+            </article>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (screen === "settings") {
+    return (
+      <main className="appShell subpageShell">
+        <header className="subpageHeader">
+          <Brand compact />
+          <button className="textButton" type="button" onClick={goToMenu}>
+            <span aria-hidden="true">←</span> Main menu
+          </button>
+        </header>
+        <section className="subpageContent settingsLayout">
+          <div className="sectionIntro">
+            <span className="sectionIndex">03 / PREFERENCES</span>
+            <h1>Make it yours</h1>
+            <p>
+              Tune the atmosphere and movement to the way you like to play.
+            </p>
+          </div>
+          <div className="settingsPanel">
+            <div className="settingRow">
+              <div>
+                <strong>Ambient music</strong>
+                <span>A quiet, generative sound bed</span>
+              </div>
+              <button
+                className={`toggle ${settings.music ? "on" : ""}`}
+                type="button"
+                role="switch"
+                aria-checked={settings.music}
+                onClick={() =>
+                  setSettings((current) => ({
+                    ...current,
+                    music: !current.music,
+                  }))
+                }
+              >
+                <span />
+              </button>
+            </div>
+            <div className="settingRow">
+              <div>
+                <strong>Sound effects</strong>
+                <span>Movement, countdown and victory cues</span>
+              </div>
+              <button
+                className={`toggle ${settings.sound ? "on" : ""}`}
+                type="button"
+                role="switch"
+                aria-checked={settings.sound}
+                onClick={() => {
+                  setSettings((current) => ({
+                    ...current,
+                    sound: !current.sound,
+                  }));
+                  if (!settings.sound) playTone(420);
+                }}
+              >
+                <span />
+              </button>
+            </div>
+            <div className="settingRow rangeRow">
+              <div>
+                <strong>Movement sensitivity</strong>
+                <span>How quickly repeated input is accepted</span>
+              </div>
+              <div className="rangeControl">
+                <input
+                  aria-label="Movement sensitivity"
+                  type="range"
+                  min="10"
+                  max="100"
+                  value={settings.sensitivity}
+                  onChange={(event) =>
+                    setSettings((current) => ({
+                      ...current,
+                      sensitivity: Number(event.target.value),
+                    }))
+                  }
+                />
+                <output>{settings.sensitivity}%</output>
+              </div>
+            </div>
+            <div className="settingRow graphicsRow">
+              <div>
+                <strong>Graphics</strong>
+                <span>Adjust view distance for your device</span>
+              </div>
+              <div className="segmentedControl">
+                {(["low", "high"] as const).map((quality) => (
+                  <button
+                    key={quality}
+                    type="button"
+                    className={settings.graphics === quality ? "active" : ""}
+                    onClick={() =>
+                      setSettings((current) => ({
+                        ...current,
+                        graphics: quality,
+                      }))
+                    }
+                  >
+                    {quality === "high" ? "High" : "Low"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="settingRow dangerRow">
+              <div>
+                <strong>Reset progress</strong>
+                <span>Erase all local statistics and level progress</span>
+              </div>
+              {!confirmReset ? (
+                <button
+                  className="dangerButton"
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                >
+                  Reset
+                </button>
+              ) : (
+                <div className="confirmButtons">
+                  <button type="button" onClick={() => setConfirmReset(false)}>
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="confirmDelete"
+                    onClick={() => {
+                      setStats(DEFAULT_STATS);
+                      setConfirmReset(false);
+                      setAnnouncement("Progress reset.");
+                    }}
+                  >
+                    Confirm
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (screen === "exit") {
+    return (
+      <main className="appShell exitShell">
+        <div className="exitMotif" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="exitCard">
+          <Brand />
+          <span className="sectionIndex">SESSION COMPLETE</span>
+          <h1>Your path is saved.</h1>
+          <p>
+            Come back when you are ready to test your memory again. Everything
+            stays on this device.
+          </p>
+          <button className="primaryButton" type="button" onClick={goToMenu}>
+            Return to AmazeING
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className={`appShell gameShell phase-${phase}`}>
+      <div className="srOnly" aria-live="polite">
+        {announcement}
+      </div>
+      <header className="gameHeader">
+        <Brand compact />
+        <div className="hudStats">
+          <StatPill label="Level" value={stats.level.toString().padStart(2, "0")} />
+          <StatPill label="Time" value={formatTime(elapsed)} />
+          <StatPill label="Attempts" value={attempts} />
+        </div>
+        <button
+          className="pauseButton"
+          type="button"
+          aria-label="Pause game"
+          disabled={phase !== "play"}
+          onClick={() => setPhase("paused")}
+        >
+          <span />
+          <span />
+        </button>
+      </header>
+
+      {maze && (phase === "memory" || phase === "transition") && (
+        <section className="memoryStage">
+          <div className="memoryCopy">
+            <span className="sectionIndex">
+              {phase === "transition" ? "MEMORY LOCKED" : "MEMORY PHASE"}
+            </span>
+            <h1>
+              {phase === "transition"
+                ? "Trust your memory."
+                : "Memorize the maze"}
+            </h1>
+            <p>
+              Green is where you begin. Amber is where you need to go. Trace
+              the turns—not just the destination.
+            </p>
+            {phase === "memory" && (
+              <button
+                className="readyButton"
+                type="button"
+                onClick={beginTransition}
+              >
+                I&apos;m ready <span aria-hidden="true">→</span>
+              </button>
+            )}
+          </div>
+          <div className={`memoryFrame ${phase === "transition" ? "departing" : ""}`}>
+            <MemoryMazeCanvas maze={maze} />
+            <div className="mazeLegend">
+              <span>
+                <i className="legendDot startDot" /> Entrance
+              </span>
+              <span>
+                <i className="legendDot exitDot" /> Exit
+              </span>
+              <span>{maze.solutionLength} turn segments</span>
+            </div>
+          </div>
+          <div className="countdown" aria-live="assertive">
+            <span>{phase === "memory" ? Math.max(1, Math.ceil(memoryLeft)) : "Go"}</span>
+            <small>{phase === "memory" ? "seconds" : "from memory"}</small>
+            <i
+              style={
+                {
+                  "--countdown-progress": `${
+                    (memoryLeft / memoryDuration) * 360
+                  }deg`,
+                } as React.CSSProperties
+              }
+            />
+          </div>
+          {phase === "transition" && <div className="cinematicShade" />}
+        </section>
+      )}
+
+      {maze &&
+        (phase === "play" || phase === "paused" || phase === "victory") && (
+          <section className={`playStage ${wallBump ? "wallBump" : ""}`}>
+            <MazeWorldCanvas
+              graphics={settings.graphics}
+              maze={maze}
+              player={player}
+            />
+            <div className="playVignette" aria-hidden="true" />
+            <div className="playTopline">
+              <span>Find the amber light</span>
+              <div className="progressPill">
+                <span className="progressTrack">
+                  <i style={{ width: `${progress}%` }} />
+                </span>
+                <b>{Math.round(progress)}%</b>
+              </div>
+            </div>
+            <div className="runMetrics">
+              <span>
+                <small>Steps</small>
+                <strong>{steps}</strong>
+              </span>
+              <span>
+                <small>Wrong turns</small>
+                <strong>{wrongTurns}</strong>
+              </span>
+            </div>
+            <div className="controlsDock">
+              <div className="keyboardHint">
+                <span>
+                  <kbd>W</kbd>
+                </span>
+                <span>
+                  <kbd>A</kbd>
+                  <kbd>S</kbd>
+                  <kbd>D</kbd>
+                </span>
+                <small>Move through the maze</small>
+              </div>
+              <VirtualJoystick
+                disabled={phase !== "play"}
+                onMove={movePlayer}
+              />
+            </div>
+          </section>
+        )}
+
+      {phase === "paused" && (
+        <div className="modalBackdrop">
+          <section className="modalCard pauseModal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+            <span className="sectionIndex">RUN PAUSED</span>
+            <h2 id="pause-title">Take a breath.</h2>
+            <p>The clock is stopped. Your route remains hidden.</p>
+            <button className="primaryButton" type="button" onClick={resume}>
+              Resume
+            </button>
+            <button
+              className="secondaryButton"
+              type="button"
+              onClick={() => startGame(difficulty, "retry")}
+            >
+              Restart maze
+            </button>
+            <button className="textButton centered" type="button" onClick={goToMenu}>
+              Main menu
+            </button>
+          </section>
+        </div>
+      )}
+
+      {phase === "victory" && maze && (
+        <div className="modalBackdrop victoryBackdrop">
+          <section className="modalCard victoryModal" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+            <div className="victoryBurst" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+            <span className="sectionIndex">PATH REMEMBERED</span>
+            <h2 id="victory-title">Beautifully done.</h2>
+            <div className="stars" aria-label={`${finalStars} out of 3 stars`}>
+              {[1, 2, 3].map((star) => (
+                <span key={star} className={star <= finalStars ? "earned" : ""}>
+                  ★
+                </span>
+              ))}
+            </div>
+            <div className="scoreDisplay">
+              <span>Score</span>
+              <strong>{finalScore}</strong>
+              <small>Best {Math.max(stats.bestScore, finalScore)}</small>
+            </div>
+            <div className="victoryStats">
+              <StatPill label="Time" value={formatTime(elapsed)} />
+              <StatPill label="Wrong turns" value={wrongTurns} />
+              <StatPill label="Steps" value={`${steps} / ${maze.solutionLength}`} />
+            </div>
+            <div className="victoryActions">
+              <button
+                className="primaryButton"
+                type="button"
+                onClick={() => startGame(difficulty, "next")}
+              >
+                Next maze <span aria-hidden="true">→</span>
+              </button>
+              <button
+                className="secondaryButton"
+                type="button"
+                onClick={() => startGame(difficulty, "retry")}
+              >
+                Play again
+              </button>
+            </div>
+            <button className="textButton centered" type="button" onClick={goToMenu}>
+              Main menu
+            </button>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
