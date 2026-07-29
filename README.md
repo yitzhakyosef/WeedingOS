@@ -1,21 +1,26 @@
 # AmazeING
 
-**AmazeING** is a responsive spatial-memory maze game. Instead of solving a
-maze through trial and error, the player studies a complete map for a few
-seconds and then navigates a limited third-person view from memory.
+**AmazeING** is a responsive spatial-memory maze adventure. Instead of solving
+a maze through trial and error, the player studies a complete map for a few
+seconds and then leads a collectible explorer through a living 3D world from
+memory.
 
 [Play the private production build](https://amazeing-memory-maze.isaayo15.chatgpt.site)
 
 ## MVP status
 
-Version `0.1.0` is a complete playable web MVP with:
+Version `0.2.0` is a complete playable web MVP with:
 
 - Procedurally generated perfect mazes with exactly one route between any two
   cells
 - Easy (`8×8`), Medium (`12×12`), and Hard (`20×20`) difficulties
 - A timed memory phase with an optional early-start bonus
 - A cinematic map-to-gameplay transition
-- A limited isometric third-person gameplay camera
+- A true 3D third-person camera following the selected explorer from inside the
+  maze
+- Six collectible characters with milestone-based unlocks and local selection
+- Rotating Forest, Ember, and Frost worlds with distinct geometry, lighting,
+  fog, materials, portals, and particles
 - WASD, arrow-key, and touch joystick controls
 - Step, wrong-turn, time, efficiency, and memory-bonus scoring
 - One-to-three-star performance grades
@@ -58,9 +63,11 @@ app/
   layout.tsx             Metadata, fonts, and root HTML layout
   page.tsx               Application shell, screens, state, scoring, and audio
 components/game/
-  MazeCanvases.tsx       Memory-map and local third-person canvas renderers
+  MazeCanvases.tsx       Full-map memory-phase canvas renderer
+  MazeWorld3D.tsx        Three.js world, biome, avatar, and camera renderer
   VirtualJoystick.tsx    Touch and click movement control
 lib/
+  game-content.ts        Character roster, unlocks, and biome rotation
   maze.ts                Perfect-maze generation and movement primitives
 tests/
   maze.test.mjs          Generator connectivity and uniqueness checks

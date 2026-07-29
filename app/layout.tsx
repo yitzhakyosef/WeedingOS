@@ -13,12 +13,32 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://amazeing-memory-maze.isaayo15.chatgpt.site"),
   title: "AmazeING — Memory Maze",
   description:
-    "Study the maze, trust your memory, and find the path in this atmospheric spatial-memory game.",
+    "Choose your explorer, study the path, and enter a living 3D memory maze across forest, fire, and ice worlds.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
+  },
+  openGraph: {
+    title: "AmazeING — Memory Maze",
+    description: "Remember the path. Trust the turn.",
+    images: [
+      {
+        url: "/og.png",
+        width: 1680,
+        height: 941,
+        alt: "Sprig, Ember, and Frost inside the three 3D worlds of AmazeING.",
+      },
+    ],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AmazeING — Memory Maze",
+    description: "Remember the path. Trust the turn.",
+    images: ["/og.png"],
   },
 };
 

@@ -4,11 +4,12 @@
 
 | Version | Supported |
 | --- | --- |
+| `0.2.x` | Yes |
 | `0.1.x` | Yes |
 | Older or unpublished prototypes | No |
 
-Security fixes are applied to the current MVP line. This policy will be updated
-when additional release branches exist.
+Security fixes are applied to the current and immediately previous MVP lines.
+This policy will be updated when additional release branches exist.
 
 ## Reporting a vulnerability
 

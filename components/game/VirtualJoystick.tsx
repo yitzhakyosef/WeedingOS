@@ -73,7 +73,7 @@ export function VirtualJoystick({
       <button
         type="button"
         className="joyHit joyNorth"
-        aria-label="Move north"
+        aria-label="Move forward"
         onClick={() => onMove("north")}
         disabled={disabled}
       >
@@ -82,7 +82,7 @@ export function VirtualJoystick({
       <button
         type="button"
         className="joyHit joyEast"
-        aria-label="Move east"
+        aria-label="Move right"
         onClick={() => onMove("east")}
         disabled={disabled}
       >
@@ -91,7 +91,7 @@ export function VirtualJoystick({
       <button
         type="button"
         className="joyHit joySouth"
-        aria-label="Move south"
+        aria-label="Move backward"
         onClick={() => onMove("south")}
         disabled={disabled}
       >
@@ -100,7 +100,7 @@ export function VirtualJoystick({
       <button
         type="button"
         className="joyHit joyWest"
-        aria-label="Move west"
+        aria-label="Move left"
         onClick={() => onMove("west")}
         disabled={disabled}
       >

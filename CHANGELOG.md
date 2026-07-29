@@ -14,6 +14,36 @@ the MVP.
 - Deterministic seeds for future daily challenges
 - Additional automated tests for scoring and persistence migrations
 
+## [0.2.0] — 2026-07-29
+
+### Added
+
+- Six original collectible explorers: Sprig, Ember, Frost, Mossfox, Pebble,
+  and Nova
+- Character collection screen with unlock milestones, progress, and selection
+- New-character reveal on the victory screen
+- True WebGL third-person camera following the character inside the maze
+- Character-relative movement with smooth camera and avatar rotation
+- Procedural 3D Whispering Forest with trees, canopies, and fireflies
+- Procedural 3D Ember Hollow with basalt walls, glowing seams, and sparks
+- Procedural 3D Frostbound Vale with ice walls, crystals, and snow
+- Animated 3D exit portals and themed lighting, fog, ground, and particles
+- Low/high 3D graphics modes using different pixel ratios and view distances
+- Original character-roster artwork and updated social-preview artwork
+
+### Changed
+
+- Replaced the glowing player orb with animated full-body character models
+- Replaced the local isometric canvas with an immersive in-maze 3D view
+- Made keyboard and joystick directions relative to the current camera facing
+- Updated menu, memory phase, HUD, and victory screen for characters and biomes
+- Dynamically load the 3D renderer to keep it out of the initial menu bundle
+
+### Security
+
+- Updated the application framework to the current patched `16.2.x` release
+- Pinned patched PostCSS and Sharp transitive versions through package overrides
+
 ## [0.1.0] — 2026-07-29
 
 ### Added
@@ -51,4 +81,5 @@ the MVP.
   browser permissions
 
 [Unreleased]: https://github.com/yitzhakyosef/AmazeING/commits/main
+[0.2.0]: https://github.com/yitzhakyosef/AmazeING/tree/main
 [0.1.0]: https://github.com/yitzhakyosef/AmazeING/tree/main

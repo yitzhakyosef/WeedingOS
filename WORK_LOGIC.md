@@ -11,13 +11,15 @@ flowchart TB
     UI["app/page.tsx<br/>screens and run orchestration"]
     GEN["lib/maze.ts<br/>maze domain logic"]
     MAP["MemoryMazeCanvas<br/>full-map renderer"]
-    WORLD["MazeWorldCanvas<br/>local isometric renderer"]
+    WORLD["MazeWorld3D<br/>third-person WebGL renderer"]
+    CONTENT["game-content.ts<br/>characters and biomes"]
     TOUCH["VirtualJoystick<br/>touch direction source"]
     KEYS["Keyboard listener<br/>desktop direction source"]
     STORE["localStorage<br/>settings and statistics"]
     AUDIO["Web Audio API<br/>ambient and cues"]
 
     UI --> GEN
+    UI --> CONTENT
     UI --> MAP
     UI --> WORLD
     TOUCH --> UI
@@ -27,8 +29,9 @@ flowchart TB
 ```
 
 The maze module is pure and does not depend on React, browser APIs, rendering,
-or persistence. Canvas components receive immutable maze and player data and
-render it. The page component owns the state machine and all side effects.
+or persistence. The memory canvas and Three.js world receive immutable maze and
+player data and render it. The page component owns the state machine and all
+side effects.
 
 ## 2. Screen state
 
@@ -165,14 +168,19 @@ The entrance's distance becomes `solutionLength`.
 
 ## 6. Movement
 
-All inputs resolve to one of four directions:
+All inputs first resolve to one of four camera-relative intentions:
 
 ```text
-north = ( 0, -1)
-east  = (+1,  0)
-south = ( 0, +1)
-west  = (-1,  0)
+north = forward
+east  = right
+south = backward
+west  = left
 ```
+
+The current facing direction rotates these intentions into world-cardinal
+movement. The player moves immediately in the resolved direction; there is no
+separate turn-only action. A blocked direction still rotates the character and
+camera so the player can inspect the corridor.
 
 ### Movement pipeline
 
@@ -202,7 +210,7 @@ The sensitivity range is `10–100`, producing a bounded input-repeat interval.
 
 ### Visual interpolation
 
-Logical movement changes the player cell immediately. The world canvas keeps a
+Logical movement changes the player cell immediately. The 3D world keeps a
 separate visual point and moves it toward the logical target each animation
 frame:
 
@@ -324,6 +332,7 @@ Abandoned runs reduce win rate but do not add completed-run time or steps.
 
 ```ts
 type GameSettings = {
+  character: CharacterId;
   graphics: "high" | "low";
   music: boolean;
   sensitivity: number;
@@ -332,6 +341,7 @@ type GameSettings = {
 ```
 
 - High graphics renders a larger local radius than Low.
+- Character stores the currently selected unlocked explorer.
 - Sensitivity changes the movement-repeat delay.
 - Music controls the ambient oscillator gain.
 - Sound controls one-shot effects.
@@ -366,21 +376,49 @@ preferences.
 - Adds glowing entrance and exit markers.
 - Caps device pixel ratio at `2`.
 
-### World canvas
+### 3D world
 
-- Keeps the player near screen center.
-- Projects local `(x, y)` offsets into isometric screen coordinates.
-- Draws floor diamonds in depth order.
-- Extrudes visible walls with top and side faces.
-- Fades geometry near the view-radius boundary.
-- Draws the exit only when it falls within the local view.
-- Draws a glowing player orb and vignette.
-- Low graphics uses a smaller draw radius.
+- Converts each maze wall into an instanced 3D wall placement.
+- Builds forest tree trunks and canopies, ember basalt and glowing seams, or
+  frost walls and crystals from the same collision topology.
+- Uses themed ground, fog, hemisphere light, key light, particles, and portal.
+- Builds the selected full-body explorer from low-poly Three.js primitives.
+- Smoothly interpolates character position, facing angle, limb swing, camera
+  position, and camera target.
+- Places the camera behind and above the character inside the current corridor.
+- Uses fog and tall maze walls to prevent a complete-map view.
+- High mode enables antialiasing, shadows, higher pixel ratio, and farther fog.
+- Low mode reduces pixel ratio, particles, and view distance.
 
-The complete maze data exists in memory, but only the local radius is rendered
-during play.
+The complete maze data exists in memory, but the camera can see only nearby 3D
+corridors from the character's position.
 
-## 14. Audio
+## 14. Character progression and biomes
+
+Characters unlock according to saved level:
+
+```text
+1 Sprig
+2 Ember
+3 Frost
+5 Mossfox
+7 Pebble
+10 Nova
+```
+
+Selection is saved in settings. Characters are cosmetic in the MVP and do not
+change maze rules or score.
+
+The biome is fixed when a run starts and cycles by level:
+
+```text
+(level - 1) mod 3
+0 → Whispering Forest
+1 → Ember Hollow
+2 → Frostbound Vale
+```
+
+## 15. Audio
 
 Audio is created through the Web Audio API after user interaction.
 
@@ -393,7 +431,7 @@ Audio is created through the Web Audio API after user interaction.
 
 Gain ramps prevent clicks and keep all sounds restrained.
 
-## 15. Responsive behavior
+## 16. Responsive behavior
 
 - Desktop uses a two-column menu and keyboard hints.
 - Tablet collapses the menu to one column.
@@ -403,7 +441,7 @@ Gain ramps prevent clicks and keep all sounds restrained.
 - The game uses `100svh` to account for mobile browser chrome.
 - Reduced-motion preference collapses animation and transition durations.
 
-## 16. Validation
+## 17. Validation
 
 ### Maze invariant test
 

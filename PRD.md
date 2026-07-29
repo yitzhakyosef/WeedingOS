@@ -5,7 +5,7 @@
 | Field | Definition |
 | --- | --- |
 | Product | AmazeING |
-| Version | MVP `0.1.0` |
+| Version | MVP `0.2.0` |
 | Platform | Responsive web app |
 | Genre | Spatial-memory puzzle |
 | Primary interaction | Memorize a maze, then navigate it without the full map |
@@ -129,18 +129,45 @@ interaction design, local persistence, and responsive web engineering.
 
 ### 6.5 Gameplay
 
-- Render only a local area around the player in an isometric third-person view.
+- Render a real-time 3D environment from a camera following behind the
+  character inside the maze.
 - Hide the complete maze.
-- Support world-relative cardinal movement.
+- Translate directional input relative to the character-facing camera while
+  preserving immediate, non-tank movement.
 - Prevent movement through walls.
 - Smoothly interpolate visual movement between cells.
+- Rotate the character and camera toward the attempted direction, including
+  when inspecting a blocked corridor.
 - Count a step only after a successful move.
 - Count a wrong turn when the player first enters an unvisited cell farther
   from the exit than the current cell.
 - Avoid counting repeated exploration of the same wrong cell more than once.
 - Detect victory when the player reaches the exit.
 
-### 6.6 HUD and pause
+### 6.6 Characters and collection
+
+- Provide six original collectible explorers: Sprig, Ember, Frost, Mossfox,
+  Pebble, and Nova.
+- Begin with Sprig unlocked.
+- Unlock additional explorers at levels `2`, `3`, `5`, `7`, and `10`.
+- Provide a dedicated collection screen.
+- Allow any unlocked character to be selected.
+- Preserve character selection locally.
+- Announce a newly unlocked explorer on the victory screen.
+- Keep gameplay ability identical across characters in the MVP.
+
+### 6.7 Biome rotation
+
+- Cycle the run environment by saved level:
+  - Whispering Forest
+  - Ember Hollow
+  - Frostbound Vale
+- Give each biome distinct walls, ground, lighting, fog, particles, and exit
+  presentation.
+- Keep maze topology and collision rules identical across themes.
+- Show the upcoming biome on the main menu and memory screen.
+
+### 6.8 HUD and pause
 
 - Show level, elapsed time, attempts, steps, wrong turns, and route progress.
 - Provide a pause button.
@@ -148,14 +175,14 @@ interaction design, local persistence, and responsive web engineering.
 - Stop the run clock while paused.
 - Offer Resume, Restart maze, and Main menu.
 
-### 6.7 Victory and scoring
+### 6.9 Victory and scoring
 
 - Stop the clock on arrival at the exit.
 - Display completion time, wrong turns, steps, score, best score, and stars.
 - Offer Next maze, Play again, and Main menu.
 - Update local statistics after a completed run.
 
-### 6.8 Statistics
+### 6.10 Statistics
 
 Store and display:
 
@@ -169,7 +196,7 @@ Store and display:
 - Best score
 - Current level
 
-### 6.9 Settings
+### 6.11 Settings
 
 - Ambient music toggle
 - Sound effects toggle
@@ -177,14 +204,14 @@ Store and display:
 - Low and High graphics modes
 - Two-step local progress reset
 
-### 6.10 Audio
+### 6.12 Audio
 
 - Generate a quiet ambient tone after user interaction when music is enabled.
 - Provide soft cues for countdown, movement, wall contact, transition, and
   victory.
 - Never autoplay audio before a user gesture.
 
-### 6.11 Exit
+### 6.13 Exit
 
 - Provide a web-appropriate end-of-session screen.
 - Confirm that local progress is saved.
@@ -246,8 +273,9 @@ The exact formula is documented in [WORK_LOGIC.md](./WORK_LOGIC.md).
 - Fast initial load
 - No application backend
 - No unnecessary runtime dependencies
-- High-frame-rate canvas rendering
-- Device pixel ratio capped to control canvas cost
+- High-frame-rate WebGL gameplay rendering
+- Instanced maze geometry and a capped device pixel ratio to control rendering
+  cost
 - Local persistence failures must not prevent play
 - Maze generation must complete synchronously at supported sizes
 - Production output must be Cloudflare Worker-compatible

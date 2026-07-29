@@ -7,11 +7,19 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  MemoryMazeCanvas,
-  MazeWorldCanvas,
-} from "../components/game/MazeCanvases";
+import dynamic from "next/dynamic";
+import { MemoryMazeCanvas } from "../components/game/MazeCanvases";
 import { VirtualJoystick } from "../components/game/VirtualJoystick";
+import {
+  BIOMES,
+  CHARACTERS,
+  biomeForLevel,
+  characterById,
+  isCharacterUnlocked,
+  nextLockedCharacter,
+  type CharacterDefinition,
+  type CharacterId,
+} from "../lib/game-content";
 import {
   canMove,
   DIFFICULTY_CONFIG,
@@ -24,10 +32,27 @@ import {
   type Point,
 } from "../lib/maze";
 
-type Screen = "menu" | "game" | "settings" | "statistics" | "exit";
+const MazeWorld3D = dynamic(
+  () =>
+    import("../components/game/MazeWorld3D").then(
+      (module) => module.MazeWorld3D,
+    ),
+  {
+    ssr: false,
+  },
+);
+
+type Screen =
+  | "menu"
+  | "game"
+  | "characters"
+  | "settings"
+  | "statistics"
+  | "exit";
 type Phase = "memory" | "transition" | "play" | "paused" | "victory";
 
 type GameSettings = {
+  character: CharacterId;
   graphics: "high" | "low";
   music: boolean;
   sensitivity: number;
@@ -56,6 +81,7 @@ const SETTINGS_KEY = "amazeing-settings-v1";
 const STATS_KEY = "amazeing-stats-v1";
 
 const DEFAULT_SETTINGS: GameSettings = {
+  character: "sprig",
   graphics: "high",
   music: true,
   sensitivity: 55,
@@ -129,12 +155,36 @@ function StatPill({
   );
 }
 
+function CharacterPortrait({
+  character,
+  className = "",
+}: {
+  character: CharacterDefinition;
+  className?: string;
+}) {
+  return (
+    <span
+      className={`characterPortrait ${className}`}
+      style={
+        {
+          "--character-position": `${character.rosterPosition}%`,
+          "--character-accent": character.accent,
+        } as React.CSSProperties
+      }
+      role="img"
+      aria-label={character.name}
+    />
+  );
+}
+
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("menu");
   const [phase, setPhase] = useState<Phase>("memory");
   const [difficulty, setDifficulty] = useState<Difficulty>("easy");
+  const [runBiome, setRunBiome] = useState(biomeForLevel(1));
   const [maze, setMaze] = useState<Maze | null>(null);
   const [player, setPlayer] = useState<Point>({ x: 0, y: 0 });
+  const [facing, setFacing] = useState<Direction>("north");
   const [memoryLeft, setMemoryLeft] = useState(0);
   const [memoryBonus, setMemoryBonus] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -150,6 +200,7 @@ export default function Home() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [wallBump, setWallBump] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [newUnlock, setNewUnlock] = useState<CharacterId | null>(null);
   const playStartedAt = useRef(0);
   const moveLock = useRef(0);
   const visited = useRef(new Set<string>());
@@ -180,6 +231,17 @@ export default function Home() {
     if (!hydrated) return;
     window.localStorage.setItem(STATS_KEY, JSON.stringify(stats));
   }, [hydrated, stats]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const selected = characterById(settings.character);
+    if (
+      selected.id !== settings.character ||
+      !isCharacterUnlocked(selected, stats.level)
+    ) {
+      setSettings((current) => ({ ...current, character: "sprig" }));
+    }
+  }, [hydrated, settings.character, stats.level]);
 
   const ensureAudio = useCallback(() => {
     if (audioRig.current) {
@@ -274,6 +336,11 @@ export default function Home() {
     return Math.max(3, base - Math.floor((stats.level - 1) / 4));
   }, [difficulty, stats.level]);
 
+  const selectedCharacter = characterById(settings.character);
+  const currentBiome = BIOMES[biomeForLevel(stats.level)];
+  const activeBiome = BIOMES[runBiome];
+  const upcomingCharacter = nextLockedCharacter(stats.level);
+
   const beginTransition = useCallback(() => {
     setMemoryBonus(Math.max(0, memoryLeft));
     setPhase("transition");
@@ -292,8 +359,10 @@ export default function Home() {
       );
 
       setDifficulty(nextDifficulty);
+      setRunBiome(biomeForLevel(level));
       setMaze(nextMaze);
       setPlayer(nextMaze.start);
+      setFacing("north");
       setMemoryLeft(memoryTime);
       setMemoryBonus(0);
       setElapsed(0);
@@ -302,6 +371,7 @@ export default function Home() {
       setAttempts((current) => (mode === "retry" ? current + 1 : 1));
       setFinalScore(0);
       setFinalStars(1);
+      setNewUnlock(null);
       setPhase("memory");
       setScreen("game");
       visited.current = new Set([`${nextMaze.start.x}:${nextMaze.start.y}`]);
@@ -384,6 +454,10 @@ export default function Home() {
       setElapsed(solveTime);
       setPhase("victory");
       setAnnouncement(`Maze complete. ${stars} stars and ${score} points.`);
+      const unlockedCharacter = CHARACTERS.find(
+        (character) => character.unlockLevel === stats.level + 1,
+      );
+      setNewUnlock(unlockedCharacter?.id ?? null);
       playTone(523, 0.34, 0.028);
       playTone(659, 0.38, 0.025, 0.12);
       playTone(784, 0.48, 0.023, 0.24);
@@ -411,6 +485,7 @@ export default function Home() {
       memoryBonus,
       memoryDuration,
       playTone,
+      stats.level,
     ],
   );
 
@@ -421,6 +496,7 @@ export default function Home() {
       const movementDelay = 175 - settings.sensitivity * 0.85;
       if (now - moveLock.current < movementDelay) return;
       moveLock.current = now;
+      setFacing(direction);
 
       if (!canMove(maze, player, direction)) {
         setWallBump(true);
@@ -467,12 +543,22 @@ export default function Home() {
     ],
   );
 
+  const moveRelative = useCallback(
+    (relativeDirection: Direction) => {
+      const directions: Direction[] = ["north", "east", "south", "west"];
+      const facingIndex = directions.indexOf(facing);
+      const relativeIndex = directions.indexOf(relativeDirection);
+      movePlayer(directions[(facingIndex + relativeIndex) % directions.length]);
+    },
+    [facing, movePlayer],
+  );
+
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (screen !== "game") return;
       if (phase === "play" && KEY_DIRECTIONS[event.key]) {
         event.preventDefault();
-        movePlayer(KEY_DIRECTIONS[event.key]);
+        moveRelative(KEY_DIRECTIONS[event.key]);
       }
       if (event.key === "Escape") {
         if (phase === "play") {
@@ -485,7 +571,7 @@ export default function Home() {
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [elapsed, movePlayer, phase, screen]);
+  }, [elapsed, moveRelative, phase, screen]);
 
   const progress = maze
     ? Math.max(
@@ -550,9 +636,19 @@ export default function Home() {
               <em>Trust the turn.</em>
             </h1>
             <p>
-              Study a living maze, then navigate it from memory. Every route is
-              new. Every wrong turn is yours.
+              Study a living world, then lead your explorer through it from
+              memory. New levels bring new biomes and new companions.
             </p>
+            <div className="rosterShowcase">
+              <img
+                src="/characters-roster.png"
+                alt="Sprig, Ember, Frost, Mossfox, Pebble, and Nova"
+              />
+              <div>
+                <span>Explorer collection</span>
+                <strong>Six companions to discover</strong>
+              </div>
+            </div>
             <div className="levelStrip">
               <div>
                 <span>Current level</span>
@@ -571,9 +667,15 @@ export default function Home() {
           <div className="menuPanel">
             <div className="playCard">
               <div className="playCardTop">
-                <div>
-                  <span className="cardLabel">New memory run</span>
-                  <h2>{DIFFICULTY_CONFIG[difficulty].label} maze</h2>
+                <div className="playIdentity">
+                  <CharacterPortrait
+                    character={selectedCharacter}
+                    className="playCharacterPortrait"
+                  />
+                  <div>
+                    <span className="cardLabel">Playing as</span>
+                    <h2>{selectedCharacter.name}</h2>
+                  </div>
                 </div>
                 <span className="mazeSize">
                   {DIFFICULTY_CONFIG[difficulty].size} ×{" "}
@@ -598,6 +700,14 @@ export default function Home() {
                   ),
                 )}
               </div>
+              <div className={`worldPreview world-${currentBiome.id}`}>
+                <span className="worldOrb" aria-hidden="true" />
+                <div>
+                  <small>Level {stats.level} world</small>
+                  <strong>{currentBiome.name}</strong>
+                </div>
+                <b>3D</b>
+              </div>
               <button
                 type="button"
                 className="primaryButton playButton"
@@ -620,6 +730,16 @@ export default function Home() {
             </div>
 
             <nav className="menuNav" aria-label="Game menu">
+              <button type="button" onClick={() => setScreen("characters")}>
+                <span>Characters</span>
+                <small>
+                  {CHARACTERS.filter((character) =>
+                    isCharacterUnlocked(character, stats.level),
+                  ).length}{" "}
+                  of {CHARACTERS.length} unlocked
+                </small>
+                <b aria-hidden="true">→</b>
+              </button>
               <button type="button" onClick={() => setScreen("statistics")}>
                 <span>Statistics</span>
                 <small>
@@ -652,6 +772,131 @@ export default function Home() {
     );
   }
 
+  if (screen === "characters") {
+    return (
+      <main className="appShell subpageShell collectionShell">
+        <header className="subpageHeader">
+          <Brand compact />
+          <button className="textButton" type="button" onClick={goToMenu}>
+            <span aria-hidden="true">←</span> Main menu
+          </button>
+        </header>
+        <section className="subpageContent collectionContent">
+          <div className="sectionIntro">
+            <span className="sectionIndex">02 / EXPLORERS</span>
+            <h1>Choose your companion</h1>
+            <p>
+              Every explorer joins your collection at a new milestone. They all
+              play fairly—the difference is who you want beside you in the
+              maze.
+            </p>
+          </div>
+
+          <div className="collectionSummary">
+            <CharacterPortrait
+              character={selectedCharacter}
+              className="selectedCharacterPortrait"
+            />
+            <div>
+              <span className="cardLabel">Current explorer</span>
+              <h2>{selectedCharacter.name}</h2>
+              <p>{selectedCharacter.description}</p>
+            </div>
+            <div className="unlockProgress">
+              <span>Collection progress</span>
+              <strong>
+                {
+                  CHARACTERS.filter((character) =>
+                    isCharacterUnlocked(character, stats.level),
+                  ).length
+                }
+                /{CHARACTERS.length}
+              </strong>
+              <i>
+                <b
+                  style={{
+                    width: `${
+                      (CHARACTERS.filter((character) =>
+                        isCharacterUnlocked(character, stats.level),
+                      ).length /
+                        CHARACTERS.length) *
+                      100
+                    }%`,
+                  }}
+                />
+              </i>
+              <small>
+                {upcomingCharacter
+                  ? `${upcomingCharacter.name} unlocks at level ${upcomingCharacter.unlockLevel}`
+                  : "Collection complete"}
+              </small>
+            </div>
+          </div>
+
+          <div className="characterGrid">
+            {CHARACTERS.map((character) => {
+              const unlocked = isCharacterUnlocked(character, stats.level);
+              const selected = settings.character === character.id;
+              return (
+                <button
+                  key={character.id}
+                  type="button"
+                  className={`characterCard ${selected ? "selected" : ""} ${unlocked ? "" : "locked"}`}
+                  aria-pressed={selected}
+                  disabled={!unlocked}
+                  onClick={() => {
+                    setSettings((current) => ({
+                      ...current,
+                      character: character.id,
+                    }));
+                    playTone(420, 0.11, 0.016);
+                  }}
+                >
+                  <CharacterPortrait
+                    character={character}
+                    className="collectionPortrait"
+                  />
+                  <span className="characterCardCopy">
+                    <strong>{character.name}</strong>
+                    <small>
+                      {unlocked
+                        ? selected
+                          ? "Selected"
+                          : "Select explorer"
+                        : `Unlocks at level ${character.unlockLevel}`}
+                    </small>
+                  </span>
+                  {selected && <i aria-hidden="true">✓</i>}
+                  {!unlocked && <b aria-hidden="true">Level {character.unlockLevel}</b>}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="worldCollection">
+            <div>
+              <span className="sectionIndex">WORLD ROTATION</span>
+              <h2>A new atmosphere every level.</h2>
+            </div>
+            <div className="worldCards">
+              {Object.values(BIOMES).map((biome) => (
+                <article
+                  key={biome.id}
+                  className={`worldCard world-${biome.id}`}
+                >
+                  <span className="worldOrb" aria-hidden="true" />
+                  <small>{biome.shortName}</small>
+                  <strong>{biome.name}</strong>
+                  <p>{biome.description}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   if (screen === "statistics") {
     return (
       <main className="appShell subpageShell">
@@ -663,7 +908,7 @@ export default function Home() {
         </header>
         <section className="subpageContent">
           <div className="sectionIntro">
-            <span className="sectionIndex">02 / MEMORY LOG</span>
+            <span className="sectionIndex">03 / MEMORY LOG</span>
             <h1>Your journey</h1>
             <p>
               Every solved maze leaves a trace. These statistics are stored
@@ -721,7 +966,7 @@ export default function Home() {
         </header>
         <section className="subpageContent settingsLayout">
           <div className="sectionIntro">
-            <span className="sectionIndex">03 / PREFERENCES</span>
+            <span className="sectionIndex">04 / PREFERENCES</span>
             <h1>Make it yours</h1>
             <p>
               Tune the atmosphere and movement to the way you like to play.
@@ -903,11 +1148,18 @@ export default function Home() {
       </header>
 
       {maze && (phase === "memory" || phase === "transition") && (
-        <section className="memoryStage">
+        <section className={`memoryStage theme-${runBiome}`}>
           <div className="memoryCopy">
             <span className="sectionIndex">
               {phase === "transition" ? "MEMORY LOCKED" : "MEMORY PHASE"}
             </span>
+            <div className="biomeBadge">
+              <span className="worldOrb" aria-hidden="true" />
+              <div>
+                <small>Entering</small>
+                <strong>{activeBiome.name}</strong>
+              </div>
+            </div>
             <h1>
               {phase === "transition"
                 ? "Trust your memory."
@@ -928,7 +1180,7 @@ export default function Home() {
             )}
           </div>
           <div className={`memoryFrame ${phase === "transition" ? "departing" : ""}`}>
-            <MemoryMazeCanvas maze={maze} />
+            <MemoryMazeCanvas maze={maze} theme={runBiome} />
             <div className="mazeLegend">
               <span>
                 <i className="legendDot startDot" /> Entrance
@@ -958,21 +1210,36 @@ export default function Home() {
 
       {maze &&
         (phase === "play" || phase === "paused" || phase === "victory") && (
-          <section className={`playStage ${wallBump ? "wallBump" : ""}`}>
-            <MazeWorldCanvas
+          <section
+            className={`playStage theme-${runBiome} ${wallBump ? "wallBump" : ""}`}
+          >
+            <MazeWorld3D
+              character={settings.character}
+              facing={facing}
               graphics={settings.graphics}
               maze={maze}
               player={player}
+              theme={runBiome}
             />
             <div className="playVignette" aria-hidden="true" />
             <div className="playTopline">
-              <span>Find the amber light</span>
+              <span>{activeBiome.name} · Find the amber portal</span>
               <div className="progressPill">
                 <span className="progressTrack">
                   <i style={{ width: `${progress}%` }} />
                 </span>
                 <b>{Math.round(progress)}%</b>
               </div>
+            </div>
+            <div className="explorerHud">
+              <CharacterPortrait
+                character={selectedCharacter}
+                className="hudCharacterPortrait"
+              />
+              <span>
+                <small>Explorer</small>
+                <strong>{selectedCharacter.name}</strong>
+              </span>
             </div>
             <div className="runMetrics">
               <span>
@@ -982,6 +1249,10 @@ export default function Home() {
               <span>
                 <small>Wrong turns</small>
                 <strong>{wrongTurns}</strong>
+              </span>
+              <span className="compassMetric">
+                <small>Facing</small>
+                <strong>{facing.slice(0, 1).toUpperCase()}</strong>
               </span>
             </div>
             <div className="controlsDock">
@@ -994,11 +1265,11 @@ export default function Home() {
                   <kbd>S</kbd>
                   <kbd>D</kbd>
                 </span>
-                <small>Move through the maze</small>
+                <small>Camera-relative movement</small>
               </div>
               <VirtualJoystick
                 disabled={phase !== "play"}
-                onMove={movePlayer}
+                onMove={moveRelative}
               />
             </div>
           </section>
@@ -1049,6 +1320,18 @@ export default function Home() {
               <strong>{finalScore}</strong>
               <small>Best {Math.max(stats.bestScore, finalScore)}</small>
             </div>
+            {newUnlock && (
+              <div className="unlockReveal">
+                <CharacterPortrait
+                  character={characterById(newUnlock)}
+                  className="unlockPortrait"
+                />
+                <span>
+                  <small>New explorer unlocked</small>
+                  <strong>{characterById(newUnlock).name}</strong>
+                </span>
+              </div>
+            )}
             <div className="victoryStats">
               <StatPill label="Time" value={formatTime(elapsed)} />
               <StatPill label="Wrong turns" value={wrongTurns} />

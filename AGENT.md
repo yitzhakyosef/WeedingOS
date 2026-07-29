@@ -31,7 +31,9 @@ When requirements compete, use this order:
 | Surface | Responsibility |
 | --- | --- |
 | `lib/maze.ts` | Pure maze data, generation, distances, and movement helpers |
-| `components/game/MazeCanvases.tsx` | Canvas-only visual presentation |
+| `lib/game-content.ts` | Character roster, unlock milestones, and biome cycle |
+| `components/game/MazeCanvases.tsx` | Full-map memory-phase presentation |
+| `components/game/MazeWorld3D.tsx` | Three.js biomes, characters, camera, and gameplay presentation |
 | `components/game/VirtualJoystick.tsx` | Touch/click directional input |
 | `app/page.tsx` | Screens, run state, persistence, scoring, audio, orchestration |
 | `app/globals.css` | Design tokens, layout, motion, and responsive behavior |
@@ -97,7 +99,11 @@ Before committing a behavior change:
 - Preserve touch and keyboard parity.
 - Provide accessible labels for canvas and icon-only controls.
 - Respect `prefers-reduced-motion`.
-- Keep canvas device pixel ratio capped unless measurements justify a change.
+- Keep the WebGL device pixel ratio capped unless measurements justify a
+  change.
+- Preserve instanced wall and biome geometry for large `20×20` mazes.
+- Dispose WebGL geometries, materials, observers, frames, and the renderer when
+  the world unmounts.
 
 ## UI rules
 
