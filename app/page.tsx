@@ -620,51 +620,57 @@ export default function Home() {
             }
             aria-label={settings.sound ? "Mute sound" : "Turn sound on"}
           >
-            <span aria-hidden="true">{settings.sound ? "◖))" : "◖×"}</span>
+            <span aria-hidden="true">{settings.sound ? "♫" : "×"}</span>
           </button>
         </header>
 
-        <section className="menuContent">
-          <div className="menuHero">
-            <div className="eyebrow">
-              <span className="pulseDot" />
-              Spatial memory, reimagined
-            </div>
-            <h1>
-              Remember the path.
-              <br />
-              <em>Trust the turn.</em>
-            </h1>
-            <p>
-              Study a living world, then lead your explorer through it from
-              memory. New levels bring new biomes and new companions.
-            </p>
-            <div className="rosterShowcase">
+        <section className="menuContent entryMenuContent">
+          <div className="entryVisual">
+            <div className="entryArtwork">
               <img
-                src="/characters-roster.png"
-                alt="Sprig, Ember, Frost, Mossfox, Pebble, and Nova"
+                src="/og.png"
+                alt="AmazeING explorers standing before the forest, ember, and frost maze worlds"
               />
-              <div>
-                <span>Explorer collection</span>
-                <strong>Six companions to discover</strong>
-              </div>
+              <span className="entryArtworkBadge">
+                <i aria-hidden="true" />
+                Three living worlds
+              </span>
             </div>
-            <div className="levelStrip">
+            <div className="entryArtworkMeta">
               <div>
                 <span>Current level</span>
                 <strong>{stats.level.toString().padStart(2, "0")}</strong>
               </div>
-              <div className="levelTrack" aria-hidden="true">
-                <span style={{ width: `${20 + (stats.level % 5) * 16}%` }} />
+              <div>
+                <span>Best score</span>
+                <strong>{stats.bestScore || "—"}</strong>
               </div>
               <div>
-                <span>Best</span>
-                <strong>{stats.bestScore || "—"}</strong>
+                <span>Explorers</span>
+                <strong>
+                  {
+                    CHARACTERS.filter((character) =>
+                      isCharacterUnlocked(character, stats.level),
+                    ).length
+                  }
+                  /{CHARACTERS.length}
+                </strong>
               </div>
             </div>
           </div>
 
-          <div className="menuPanel">
+          <div className="menuPanel entryMenuPanel">
+            <div className="entryPanelIntro">
+              <div className="eyebrow">
+                <span className="pulseDot" />
+                Welcome, explorer
+              </div>
+              <h1>Your next path is waiting.</h1>
+              <p>
+                Choose your challenge, trust your memory, and guide your
+                companion to the glowing portal.
+              </p>
+            </div>
             <div className="playCard">
               <div className="playCardTop">
                 <div className="playIdentity">

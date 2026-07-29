@@ -339,6 +339,210 @@ button:disabled {
   margin-left: auto;
 }
 
+.entryMenuContent {
+  padding-top: 1.5vh;
+  grid-template-columns: minmax(0, 1.32fr) minmax(400px, 0.68fr);
+  gap: clamp(30px, 4vw, 62px);
+}
+
+.entryVisual {
+  overflow: hidden;
+  border: 1px solid rgba(221, 239, 224, 0.16);
+  border-radius: 30px;
+  background: rgba(5, 25, 23, 0.84);
+  box-shadow:
+    0 34px 100px rgba(0, 8, 8, 0.5),
+    inset 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.entryArtwork {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #071a18;
+}
+
+.entryArtwork::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(2, 12, 11, 0.04),
+      transparent 58%,
+      rgba(2, 12, 11, 0.28)
+    ),
+    linear-gradient(
+      90deg,
+      rgba(7, 28, 23, 0.12),
+      transparent 24%,
+      transparent 76%,
+      rgba(6, 19, 29, 0.08)
+    );
+  box-shadow: inset 0 0 70px rgba(0, 8, 7, 0.16);
+}
+
+.entryArtwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.entryArtworkBadge {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  right: 18px;
+  display: inline-flex;
+  min-height: 32px;
+  padding: 0 13px;
+  border: 1px solid rgba(226, 242, 235, 0.18);
+  border-radius: 100px;
+  align-items: center;
+  gap: 8px;
+  background: rgba(3, 18, 20, 0.58);
+  box-shadow: 0 10px 30px rgba(1, 10, 11, 0.22);
+  backdrop-filter: blur(14px);
+  color: #e6f4ed;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.entryArtworkBadge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 14px rgba(244, 189, 115, 0.75);
+}
+
+.entryArtworkMeta {
+  display: grid;
+  min-height: 76px;
+  padding: 13px 22px;
+  border-top: 1px solid rgba(225, 241, 229, 0.1);
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  background:
+    radial-gradient(
+      circle at 50% 0,
+      rgba(93, 177, 147, 0.1),
+      transparent 60%
+    ),
+    rgba(6, 29, 26, 0.9);
+}
+
+.entryArtworkMeta > div {
+  display: flex;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 20px;
+  border-right: 1px solid rgba(224, 239, 226, 0.1);
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.entryArtworkMeta > div:first-child {
+  padding-left: 0;
+}
+
+.entryArtworkMeta > div:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.entryArtworkMeta span {
+  color: #809b91;
+  font-size: 8px;
+  font-weight: 620;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.entryArtworkMeta strong {
+  color: var(--cream);
+  font-size: 18px;
+  font-weight: 590;
+}
+
+.entryPanelIntro {
+  margin: 0 0 23px;
+}
+
+.entryPanelIntro h1 {
+  max-width: 480px;
+  margin: 17px 0 13px;
+  color: var(--cream);
+  font-size: clamp(36px, 3.3vw, 51px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+}
+
+.entryPanelIntro p {
+  max-width: 470px;
+  margin: 0;
+  color: #a7b9b1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.entryMenuPanel .playCard {
+  border-color: rgba(218, 237, 222, 0.2);
+  background:
+    linear-gradient(145deg, rgba(33, 78, 69, 0.78), rgba(10, 39, 36, 0.93)),
+    rgba(9, 34, 32, 0.94);
+  box-shadow:
+    0 28px 80px rgba(0, 8, 7, 0.42),
+    inset 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.entryMenuPanel .menuNav {
+  display: grid;
+  margin-top: 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.entryMenuPanel .menuNav button {
+  min-height: 64px;
+  padding: 11px 13px;
+  border: 1px solid rgba(223, 239, 226, 0.09);
+  border-radius: 13px;
+  background: rgba(7, 29, 26, 0.5);
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 3px 8px;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    transform 180ms ease;
+}
+
+.entryMenuPanel .menuNav button:hover {
+  transform: translateY(-2px);
+  border-color: rgba(134, 223, 193, 0.24);
+  background: rgba(20, 58, 52, 0.72);
+}
+
+.entryMenuPanel .menuNav small {
+  overflow: hidden;
+  grid-column: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entryMenuPanel .menuNav b {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
 .playCard {
   padding: clamp(24px, 2.6vw, 38px);
   border: 1px solid rgba(218, 237, 222, 0.15);
@@ -2275,6 +2479,22 @@ button:disabled {
     max-width: none;
   }
 
+  .entryMenuContent {
+    padding-top: 28px;
+    gap: 38px;
+  }
+
+  .entryVisual,
+  .entryMenuPanel {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+  }
+
+  .entryPanelIntro {
+    max-width: 620px;
+  }
+
   .menuFooter {
     display: none;
   }
@@ -2317,6 +2537,37 @@ button:disabled {
   .menuContent {
     padding-top: 26px;
     gap: 44px;
+  }
+
+  .entryMenuContent {
+    padding-top: 18px;
+    gap: 32px;
+  }
+
+  .entryVisual {
+    border-radius: 22px;
+  }
+
+  .entryArtworkBadge {
+    top: 12px;
+    right: 12px;
+  }
+
+  .entryArtworkMeta {
+    min-height: 66px;
+    padding-inline: 16px;
+  }
+
+  .entryArtworkMeta > div {
+    padding-inline: 13px;
+  }
+
+  .entryPanelIntro {
+    margin-bottom: 19px;
+  }
+
+  .entryPanelIntro h1 {
+    font-size: clamp(37px, 10vw, 48px);
   }
 
   .menuHero h1 {
@@ -2594,6 +2845,23 @@ button:disabled {
     padding-top: 1vh;
   }
 
+  .entryPanelIntro {
+    margin-bottom: 13px;
+  }
+
+  .entryPanelIntro h1 {
+    margin-block: 10px;
+    font-size: clamp(31px, 6vh, 43px);
+  }
+
+  .entryPanelIntro p {
+    display: none;
+  }
+
+  .entryArtworkMeta {
+    min-height: 60px;
+  }
+
   .menuHero h1 {
     margin: 14px 0;
     font-size: clamp(40px, 8vh, 66px);
@@ -2773,6 +3041,37 @@ button:disabled {
 }
 
 @media (max-width: 430px) {
+  .entryArtworkBadge {
+    min-height: 27px;
+    padding-inline: 9px;
+    font-size: 7px;
+  }
+
+  .entryArtworkMeta {
+    min-height: 62px;
+    padding-inline: 12px;
+  }
+
+  .entryArtworkMeta > div {
+    padding-inline: 9px;
+  }
+
+  .entryArtworkMeta span {
+    font-size: 6.5px;
+  }
+
+  .entryArtworkMeta strong {
+    font-size: 15px;
+  }
+
+  .entryMenuPanel .menuNav {
+    grid-template-columns: 1fr;
+  }
+
+  .entryMenuPanel .menuNav button {
+    min-height: 58px;
+  }
+
   .rosterShowcase {
     height: 92px;
   }
