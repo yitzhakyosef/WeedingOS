@@ -1,85 +1,86 @@
-# Changelog
+# יומן שינויים
 
-All notable changes to AmazeING are documented in this file.
+כל השינויים המשמעותיים ב־AmazeING מתועדים בקובץ זה.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and the project intends to use [Semantic Versioning](https://semver.org/) after
-the MVP.
+המבנה מבוסס על [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), והפרויקט
+מתכנן להשתמש ב־[Semantic Versioning](https://semver.org/) לאחר שלב ה־MVP.
 
-## [Unreleased]
+## [טרם פורסם]
 
-### Planned
+### השתנה
 
-- Playtest-driven difficulty balancing
-- Deterministic seeds for future daily challenges
-- Additional automated tests for scoring and persistence migrations
+- כל מסמכי ה־Markdown של הפרויקט תורגמו לעברית ונוקו משגיאות קידוד
+
+### מתוכנן
+
+- איזון רמות הקושי על בסיס מבחני משחק
+- זרעים דטרמיניסטיים עבור אתגרים יומיים עתידיים
+- בדיקות אוטומטיות נוספות לניקוד ולהסבות של נתונים שמורים
 
 ## [0.2.0] — 2026-07-29
 
-### Added
+### נוסף
 
-- Six original collectible explorers: Sprig, Ember, Frost, Mossfox, Pebble,
-  and Nova
-- Character collection screen with unlock milestones, progress, and selection
-- New-character reveal on the victory screen
-- True WebGL third-person camera following the character inside the maze
-- Character-relative movement with smooth camera and avatar rotation
-- Procedural 3D Whispering Forest with trees, canopies, and fireflies
-- Procedural 3D Ember Hollow with basalt walls, glowing seams, and sparks
-- Procedural 3D Frostbound Vale with ice walls, crystals, and snow
-- Animated 3D exit portals and themed lighting, fog, ground, and particles
-- Low/high 3D graphics modes using different pixel ratios and view distances
-- Original character-roster artwork and updated social-preview artwork
+- שש דמויות מקוריות לאיסוף: Sprig, Ember, Frost, Mossfox, Pebble ו־Nova
+- מסך אוסף דמויות עם אבני דרך לפתיחה, התקדמות ובחירה
+- חשיפת דמות חדשה במסך הניצחון
+- מצלמת גוף שלישי אמיתית ב־WebGL העוקבת אחר הדמות מתוך המבוך
+- תנועה יחסית למצלמה עם סיבוב חלק של הדמות והמצלמה
+- סביבת היער הלוחש עם עצים, צמרות וגחליליות
+- סביבת בקעת הגחלים עם קירות בזלת, חריצים זוהרים וניצוצות
+- סביבת עמק הכפור עם קירות קרח, גבישים ושלג
+- שערי יציאה מונפשים ותאורה, ערפל, קרקע וחלקיקים לפי סביבה
+- מצבי גרפיקה נמוכה וגבוהה עם צפיפות פיקסלים ומרחקי תצוגה שונים
+- איור מקורי לאוסף הדמויות ואיור חדש לתצוגה מקדימה ברשתות חברתיות
 
-### Changed
+### השתנה
 
-- Replaced the glowing player orb with animated full-body character models
-- Replaced the local isometric canvas with an immersive in-maze 3D view
-- Made keyboard and joystick directions relative to the current camera facing
-- Updated menu, memory phase, HUD, and victory screen for characters and biomes
-- Dynamically load the 3D renderer to keep it out of the initial menu bundle
+- כדור השחקן הזוהר הוחלף בדמויות מונפשות בעלות גוף מלא
+- תצוגת ה־Canvas האיזומטרית הוחלפה בתצוגת תלת־ממד מתוך המבוך
+- כיווני המקלדת והג׳ויסטיק הפכו יחסיים לכיוון המצלמה
+- התפריט, שלב הזיכרון, ממשק המשחק ומסך הניצחון עודכנו עבור דמויות וסביבות
+- רינדור התלת־ממד נטען באופן דינמי ואינו מכביד על חבילת התפריט הראשונית
 
-### Security
+### אבטחה
 
-- Updated the application framework to the current patched `16.2.x` release
-- Pinned patched PostCSS and Sharp transitive versions through package overrides
+- מסגרת היישום עודכנה לגרסת `16.2.x` המתוקנת
+- גרסאות PostCSS ו־Sharp המתוקנות נקבעו במפורש באמצעות `overrides`
 
 ## [0.1.0] — 2026-07-29
 
-### Added
+### נוסף
 
-- Premium responsive main menu
-- Easy `8×8`, Medium `12×12`, and Hard `20×20` difficulty selection
-- Recursive-backtracking perfect-maze generator
-- Distance-to-exit preprocessing for route progress and wrong-turn detection
-- Full-map memory phase with countdown and early-start option
-- Cinematic transition from map study to gameplay
-- Limited isometric third-person maze renderer
-- Smooth player interpolation and collision feedback
-- WASD and arrow-key controls
-- Touch virtual joystick with hold-to-repeat movement
-- Pause and resume flow
-- Completion timer, steps, wrong turns, attempts, and progress HUD
-- Efficiency, speed, memory-bonus, and wrong-turn scoring
-- One-to-three-star performance grade
-- Victory screen with next, retry, and menu actions
-- Local statistics for games, wins, win rate, fastest solve, average time,
-  streaks, total steps, level, and best score
-- Local settings for music, sound, sensitivity, and graphics
-- Two-step reset-progress control
-- Generative Web Audio ambience and interaction cues
-- Reduced-motion behavior and accessible labels
-- Responsive portrait, landscape, desktop, and touch layouts
-- Cloudflare-compatible production build and private Sites deployment
-- Maze invariant tests and rendered production-shell test
-- Product, agent, security, changelog, and runtime-logic documentation
+- תפריט ראשי איכותי ורספונסיבי
+- רמות קושי קל `8×8`, בינוני `12×12` וקשה `20×20`
+- מחולל מבוך מושלם המבוסס על חיפוש לעומק וחזרה לאחור
+- חישוב מראש של מרחקים ליציאה עבור התקדמות וזיהוי פניות שגויות
+- שלב זיכרון עם מפה מלאה, ספירה לאחור ואפשרות להתחיל מוקדם
+- מעבר קולנועי מלימוד המפה למשחק
+- תצוגת מבוך איזומטרית מוגבלת בגוף שלישי
+- החלקת תנועת השחקן ומשוב להתנגשות
+- שליטה באמצעות `WASD` ומקשי החצים
+- ג׳ויסטיק וירטואלי עם תנועה חוזרת בהחזקה
+- השהיה והמשך
+- זמן השלמה, צעדים, פניות שגויות, ניסיונות והתקדמות
+- ניקוד לפי יעילות, מהירות, בונוס זיכרון ופניות שגויות
+- דירוג ביצועים של כוכב אחד עד שלושה
+- מסך ניצחון עם מעבר לשלב הבא, ניסיון חוזר וחזרה לתפריט
+- סטטיסטיקות מקומיות למשחקים, ניצחונות, אחוז ניצחון, זמן מהיר, זמן ממוצע,
+  רצפים, צעדים, שלב ושיא
+- הגדרות מקומיות למוזיקה, צלילים, רגישות וגרפיקה
+- איפוס התקדמות בשני שלבים
+- מוזיקת אווירה ואפקטים באמצעות Web Audio
+- תמיכה בהפחתת תנועה ותוויות נגישות
+- פריסות רספונסיביות למחשב, מגע, תצוגה אנכית ואופקית
+- בניית ייצור תואמת Cloudflare ופריסה פרטית דרך Sites
+- בדיקות לעקרונות המבוך ולמעטפת הייצור המרונדרת
+- תיעוד מוצר, סוכנים, אבטחה, יומן שינויים ולוגיקת זמן־ריצה
 
-### Security
+### אבטחה
 
-- Kept gameplay and preferences device-local
-- Shipped without login, analytics, advertising, backend data, or unnecessary
-  browser permissions
+- המשחק וההעדפות נשמרו במכשיר בלבד
+- הגרסה פורסמה ללא התחברות, אנליטיקה, פרסום, נתוני שרת או הרשאות דפדפן מיותרות
 
-[Unreleased]: https://github.com/yitzhakyosef/AmazeING/commits/main
+[טרם פורסם]: https://github.com/yitzhakyosef/AmazeING/commits/main
 [0.2.0]: https://github.com/yitzhakyosef/AmazeING/tree/main
 [0.1.0]: https://github.com/yitzhakyosef/AmazeING/tree/main

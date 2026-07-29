@@ -1,140 +1,133 @@
-# Security Policy
+# מדיניות אבטחה
 
-## Supported versions
+## גרסאות נתמכות
 
-| Version | Supported |
+| גרסה | נתמכת |
 | --- | --- |
-| `0.2.x` | Yes |
-| `0.1.x` | Yes |
-| Older or unpublished prototypes | No |
+| `0.2.x` | כן |
+| `0.1.x` | כן |
+| אבות־טיפוס ישנים או שלא פורסמו | לא |
 
-Security fixes are applied to the current and immediately previous MVP lines.
-This policy will be updated when additional release branches exist.
+תיקוני אבטחה מוחלים על גרסת ה־MVP הנוכחית ועל הגרסה הקודמת לה. המדיניות תעודכן
+כאשר יהיו ענפי הפצה נוספים.
 
-## Reporting a vulnerability
+## דיווח על חולשת אבטחה
 
-Do not open a public issue containing exploit details, secrets, or user data.
+אין לפתוח דיווח ציבורי הכולל פרטי ניצול, סודות או נתוני משתמשים.
 
-Preferred reporting process:
+תהליך הדיווח המועדף:
 
-1. Use the repository's private security-advisory feature when available.
-2. Include the affected version and browser.
-3. Describe the impact and reproduction steps.
-4. Include a minimal proof of concept when it can be shared safely.
-5. Remove access tokens, personal information, and unrelated browsing data.
+1. להשתמש באפשרות הייעוץ הפרטי בנושאי אבטחה של המאגר, כאשר היא זמינה.
+2. לציין את הגרסה והדפדפן שבהם הבעיה מופיעה.
+3. לתאר את ההשפעה ואת שלבי השחזור.
+4. לצרף הוכחת היתכנות מינימלית כאשר אפשר לשתף אותה בבטחה.
+5. להסיר אסימוני גישה, מידע אישי ונתוני גלישה שאינם קשורים לבעיה.
 
-The maintainer should acknowledge a complete report, assess severity, and
-coordinate disclosure before public remediation details are published.
+על מתחזק הפרויקט לאשר קבלת דיווח מלא, להעריך את חומרתו ולתאם את החשיפה לפני
+פרסום פרטי התיקון.
 
-## Current security model
+## מודל האבטחה הנוכחי
 
-AmazeING is intentionally a low-data, client-focused application:
+AmazeING תוכנן כיישום מקומי ודל־מידע:
 
-- No user account
-- No application database
-- No analytics
-- No advertising or tracking SDK
-- No payments
-- No user-generated content
-- No cross-user data
-- No gameplay API
+- אין חשבון משתמש
+- אין מסד נתונים של היישום
+- אין אנליטיקה
+- אין פרסום או ערכות מעקב
+- אין תשלומים
+- אין תוכן שנוצר בידי משתמשים
+- אין מידע משותף בין משתמשים
+- אין API למשחק
 
-The application stores settings and aggregate gameplay statistics in
-`localStorage`. This data is not sensitive and is not sent to the application
-server.
+היישום שומר הגדרות וסטטיסטיקות משחק מצטברות ב־`localStorage`. מידע זה אינו
+רגיש ואינו נשלח לשרת היישום.
 
-## Trust boundaries
+## גבולות אמון
 
-### Browser storage
+### אחסון בדפדפן
 
-Local storage can be changed by the user, browser extensions, or any script
-executing on the same origin. Stored statistics must therefore be treated as
-untrusted preferences, never as proof of identity, entitlement, or rank.
+המשתמש, הרחבות הדפדפן או כל סקריפט שרץ באותו מקור יכולים לשנות את האחסון
+המקומי. לכן יש להתייחס לסטטיסטיקות השמורות כהעדפות שאינן מהימנות, ולעולם לא
+כהוכחה לזהות, לזכאות או לדירוג.
 
-### Deployment headers
+### כותרות פריסה
 
-The hosting platform may add identity headers, but the MVP does not read or rely
-on them. Future authenticated features must validate identity server-side and
-must not trust client-supplied copies of hosting headers.
+פלטפורמת האירוח עשויה להוסיף כותרות זהות, אך ה־MVP אינו קורא אותן ואינו מסתמך
+עליהן. יכולות אימות עתידיות חייבות לאמת זהות בצד השרת, ואסור להן לסמוך על
+עותקים של כותרות אירוח שהלקוח מספק.
 
-### Dependencies and build chain
+### תלויות ושרשרת הבנייה
 
-Third-party packages execute during development or production builds. Keep the
-dependency set minimal, keep the lockfile committed, and review dependency
-changes before merging.
+חבילות צד שלישי רצות במהלך הפיתוח או בניית הייצור. יש לצמצם את מספר התלויות,
+לשמור את קובץ הנעילה במאגר ולבחון שינויי תלות לפני מיזוג.
 
-### Canvas and input
+### Canvas וקלט
 
-Pointer and keyboard events are used only for local game controls. The app does
-not request camera, microphone, location, clipboard, notification, or file
-permissions.
+אירועי מצביע ומקלדת משמשים רק לשליטה מקומית במשחק. היישום אינו מבקש הרשאות
+למצלמה, למיקרופון, למיקום, ללוח, להתראות או לקבצים.
 
-## Security requirements for future features
+## דרישות אבטחה ליכולות עתידיות
 
-### Daily challenges and share links
+### אתגרים יומיים וקישורי שיתוף
 
-- Validate all seed and configuration input.
-- Enforce bounded maze sizes and numeric ranges.
-- Never evaluate shared data as code.
-- Use authenticated signatures if a score must be independently verifiable.
+- יש לאמת כל קלט של זרע והגדרות.
+- יש להגביל גדלי מבוך וטווחים מספריים.
+- אין להריץ מידע משותף כקוד.
+- יש להשתמש בחתימות מאומתות אם נדרש אימות עצמאי של ניקוד.
 
-### Leaderboards
+### לוחות מובילים
 
-- Calculate or verify authoritative scores server-side.
-- Apply rate limits and replay protection.
-- Do not trust client time, steps, difficulty, or score values.
-- Establish moderation and deletion processes before collecting display names.
+- יש לחשב או לאמת ניקוד מוסמך בצד השרת.
+- יש להחיל הגבלת קצב והגנה מפני שליחה חוזרת.
+- אין לסמוך על זמן, צעדים, קושי או ניקוד שמגיעים מהלקוח.
+- יש להגדיר תהליכי ניהול ומחיקה לפני איסוף שמות תצוגה.
 
-### Accounts and cloud save
+### חשבונות ושמירה בענן
 
-- Use a maintained identity provider.
-- Apply authorization on every server-side record access.
-- Minimize personal data and document retention.
-- Provide export and deletion controls.
-- Add CSRF, session, and abuse protections appropriate to the chosen platform.
+- יש להשתמש בספק זהות מתוחזק.
+- יש להחיל הרשאה בכל גישה לרשומה בצד השרת.
+- יש לצמצם מידע אישי ולתעד זמני שמירה.
+- יש לספק אפשרויות ייצוא ומחיקה.
+- יש להוסיף הגנות CSRF, ניהול הפעלה ומניעת ניצול בהתאם לפלטפורמה.
 
-### Custom maze creator
+### יוצר מבוכים
 
-- Validate dimensions and structure.
-- Limit payload size and generation cost.
-- Escape all titles and descriptions.
-- Review shared content for abuse and unsafe links.
+- יש לאמת ממדים ומבנה.
+- יש להגביל את גודל המטען ואת עלות היצירה.
+- יש לנקות כותרות ותיאורים לפני הצגה.
+- יש לבחון תוכן משותף לצורך מניעת ניצול וקישורים מסוכנים.
 
-### Analytics and monetization
+### אנליטיקה ומונטיזציה
 
-- Require a separate privacy review.
-- Document every collected field, purpose, retention period, and processor.
-- Avoid collecting precise location, contact data, or cross-site identifiers.
-- Do not add third-party scripts without reviewing their network behavior.
+- נדרשת בדיקת פרטיות נפרדת.
+- יש לתעד כל שדה שנאסף, מטרתו, תקופת השמירה והגורם המעבד.
+- יש להימנע מאיסוף מיקום מדויק, פרטי קשר או מזהים חוצי־אתרים.
+- אין להוסיף סקריפטים של צד שלישי בלי לבחון את התנהגות הרשת שלהם.
 
-## Secrets
+## סודות
 
-- Never commit API keys, repository tokens, deployment credentials, or `.env`
-  files.
-- Use platform-managed environment variables for future server-side secrets.
-- Rotate any credential immediately if it is exposed.
-- Do not place secrets in client bundles; anything sent to the browser is
-  public.
+- אין לשמור במאגר מפתחות API, אסימוני מאגר, פרטי פריסה או קובצי `.env`.
+- עבור סודות עתידיים בצד השרת יש להשתמש במשתני סביבה המנוהלים בידי הפלטפורמה.
+- אם פרט גישה נחשף, יש להחליפו מיד.
+- אין לשלב סודות בחבילת הלקוח; כל מידע שנשלח לדפדפן הוא ציבורי.
 
-## Dependency hygiene
+## תחזוקת תלויות
 
-For dependency changes:
+בכל שינוי תלות:
 
-1. Confirm the package is necessary.
-2. Prefer maintained packages with a narrow purpose.
-3. Review install scripts and transitive dependency impact.
-4. Regenerate and commit the lockfile.
-5. Run the production build and test suite.
-6. Address high-impact advisories or document why they are not reachable.
+1. יש לוודא שהחבילה נחוצה.
+2. יש להעדיף חבילות מתוחזקות ובעלות מטרה ממוקדת.
+3. יש לבדוק סקריפטים של התקנה ואת השפעת התלויות העקיפות.
+4. יש ליצור מחדש ולשמור את קובץ הנעילה.
+5. יש להריץ את בניית הייצור ואת מערך הבדיקות.
+6. יש לטפל בהתראות חמורות או לתעד מדוע אינן נגישות בפועל.
 
-## Known limitations
+## מגבלות ידועות
 
-- Local statistics can be edited by the device owner.
-- The MVP has no anti-cheat system because it has no competitive or shared
-  scores.
-- Clearing browser data removes progress.
-- Availability, TLS, and access control for the deployed build depend on the
-  hosting platform.
+- בעל המכשיר יכול לערוך את הסטטיסטיקות המקומיות.
+- אין ב־MVP מערכת נגד רמאות משום שאין ניקוד תחרותי או משותף.
+- ניקוי נתוני הדפדפן מוחק את ההתקדמות.
+- הזמינות, TLS ובקרת הגישה של הגרסה הפרוסה תלויים בפלטפורמת האירוח.
 
-These are acceptable for a device-local MVP and must be revisited before adding
-competitive, social, or account-based features.
+מגבלות אלה מקובלות עבור MVP מקומי למכשיר, ויש לבחון אותן מחדש לפני הוספת
+יכולות תחרותיות, חברתיות או מבוססות חשבון.

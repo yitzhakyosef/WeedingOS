@@ -1,76 +1,73 @@
-# Coding Agent Guide
+# מדריך לסוכני פיתוח
 
-This file defines the working contract for automated coding agents and future
-contributors modifying AmazeING.
+קובץ זה מגדיר את חוזה העבודה עבור סוכני פיתוח אוטומטיים ותורמים עתידיים
+המשנים את AmazeING.
 
-## Product invariant
+## עקרון המוצר שאסור לשבור
 
-AmazeING is a **memory game**, not a trial-and-error maze solver. Every change
-must preserve the sequence:
+AmazeING הוא **משחק זיכרון**, ולא פותר מבוכים המבוסס על ניסוי וטעייה. כל שינוי
+חייב לשמר את הרצף:
 
-`generate → memorize → transition → navigate without the full map → score`
+`יצירה ← שינון ← מעבר ← ניווט ללא המפה המלאה ← ניקוד`
 
-Do not expose the complete maze during gameplay, add unavoidable randomness
-after the memory phase, or introduce mechanics that make the memorized route
-incorrect.
+אין להציג את המבוך המלא בזמן המשחק, להוסיף אקראיות בלתי־נמנעת לאחר שלב הזיכרון
+או להכניס מכניקה שהופכת את המסלול ששונן ללא נכון.
 
-## Repository priorities
+## סדרי העדיפויות במאגר
 
-When requirements compete, use this order:
+כאשר דרישות מתנגשות, יש לפעול לפי הסדר הבא:
 
-1. Solvable and fair game logic
-2. Input reliability
-3. Clear state transitions
-4. Accessibility
-5. Performance
-6. Visual polish
-7. Extensibility
+1. לוגיקת משחק פתירה והוגנת
+2. אמינות הקלט
+3. מעברי מצב ברורים
+4. נגישות
+5. ביצועים
+6. ליטוש חזותי
+7. יכולת הרחבה
 
-## Architecture
+## ארכיטקטורה
 
-| Surface | Responsibility |
+| אזור | אחריות |
 | --- | --- |
-| `lib/maze.ts` | Pure maze data, generation, distances, and movement helpers |
-| `lib/game-content.ts` | Character roster, unlock milestones, and biome cycle |
-| `components/game/MazeCanvases.tsx` | Full-map memory-phase presentation |
-| `components/game/MazeWorld3D.tsx` | Three.js biomes, characters, camera, and gameplay presentation |
-| `components/game/VirtualJoystick.tsx` | Touch/click directional input |
-| `app/page.tsx` | Screens, run state, persistence, scoring, audio, orchestration |
-| `app/globals.css` | Design tokens, layout, motion, and responsive behavior |
-| `tests/` | Generator invariants and deployable shell checks |
+| `lib/maze.ts` | נתוני מבוך טהורים, יצירה, מרחקים ועזרי תנועה |
+| `lib/game-content.ts` | רשימת דמויות, אבני דרך לפתיחה וסבב סביבות |
+| `components/game/MazeCanvases.tsx` | הצגת המפה המלאה בשלב הזיכרון |
+| `components/game/MazeWorld3D.tsx` | סביבות Three.js, דמויות, מצלמה והצגת המשחק |
+| `components/game/VirtualJoystick.tsx` | קלט כיווני במגע ובלחיצה |
+| `app/page.tsx` | מסכים, מצב ריצה, שמירה, ניקוד, אודיו ותזמור |
+| `app/globals.css` | משתני עיצוב, פריסה, תנועה והתנהגות רספונסיבית |
+| `tests/` | בדיקות עקרונות המחולל ובדיקת מעטפת הניתנת לפריסה |
 
-Keep maze rules out of rendering code. Keep rendering code from mutating maze
-data. Keep local-storage parsing and browser APIs inside client-side lifecycle
-code.
+יש להשאיר את כללי המבוך מחוץ לקוד הרינדור. קוד הרינדור לא ישנה את נתוני
+המבוך. פענוח `localStorage` וממשקי דפדפן יישארו בקוד מחזור החיים בצד הלקוח.
 
-## Required invariants
+## תנאים מחייבים
 
-### Maze
+### מבוך
 
-- The maze must remain a connected spanning tree.
-- Open walls must be symmetrical between adjacent cells.
-- Supported sizes are `8`, `12`, and `20`.
-- `distances[y][x]` must contain the shortest cell distance to the exit.
-- Entrance and exit must remain reachable.
+- המבוך חייב להישאר עץ פורש מקושר.
+- קירות פתוחים חייבים להיות סימטריים בין תאים סמוכים.
+- הגדלים הנתמכים הם `8`, `12` ו־`20`.
+- `distances[y][x]` חייב להכיל את המרחק הקצר ביותר מהתא ליציאה.
+- הכניסה והיציאה חייבות להישאר נגישות.
 
-### Run state
+### מצב ריצה
 
-- Only `play` accepts movement.
-- A wall collision must not increment steps.
-- A successful move increments steps exactly once.
-- A wrong turn is counted only on first entry to an unvisited cell whose exit
-  distance is greater than the current cell's.
-- Victory must be triggered once, after entering the exit cell.
-- Paused time must not be included in elapsed time.
+- רק המצב `play` מקבל קלט תנועה.
+- התנגשות בקיר לא תגדיל את מספר הצעדים.
+- תנועה מוצלחת תגדיל את מספר הצעדים פעם אחת בדיוק.
+- פנייה שגויה תיספר רק בכניסה הראשונה לתא לא־מבוקר שמרחקו מהיציאה גדול יותר.
+- ניצחון יופעל פעם אחת בלבד, לאחר כניסה לתא היציאה.
+- זמן השהיה לא ייכלל בזמן הריצה.
 
-### Persistence
+### שמירת מידע
 
-- The app must remain playable if storage is blocked or corrupt.
-- Storage keys must be versioned.
-- Changes to stored shapes require migration or a new key version.
-- Never store secrets, identifiers, or sensitive personal information.
+- המשחק חייב להישאר פעיל גם אם האחסון חסום או פגום.
+- מפתחות האחסון חייבים לכלול גרסה.
+- שינוי במבנה נתונים שמור מחייב הסבה או מפתח בגרסה חדשה.
+- אין לשמור סודות, מזהים או מידע אישי רגיש.
 
-## Development commands
+## פקודות פיתוח
 
 ```bash
 npm install
@@ -79,92 +76,80 @@ npm test
 npx tsc --noEmit
 ```
 
-Before committing a behavior change:
+לפני שמירת שינוי התנהגותי:
 
-1. Run `npm test`.
-2. Run `npx tsc --noEmit`.
-3. Confirm no generated build artifacts are staged.
-4. Update `CHANGELOG.md` for user-visible changes.
-5. Update `PRD.md` or `WORK_LOGIC.md` when behavior or data flow changes.
+1. יש להריץ `npm test`.
+2. יש להריץ `npx tsc --noEmit`.
+3. יש לוודא שתוצרי בנייה שנוצרו אוטומטית אינם מוכנים ל־commit.
+4. יש לעדכן את `CHANGELOG.md` בשינויים הנראים למשתמש.
+5. יש לעדכן את `PRD.md` או `WORK_LOGIC.md` כאשר ההתנהגות או זרימת הנתונים משתנות.
 
-## Coding rules
+## כללי קוד
 
-- Use TypeScript with explicit domain types.
-- Prefer pure functions for maze and scoring logic.
-- Use descriptive names; avoid single-letter state outside local math.
-- Avoid adding dependencies for behavior that can be implemented clearly with
-  platform APIs.
-- Do not add a backend to solve a device-local requirement.
-- Keep comments for non-obvious intent, not line-by-line narration.
-- Preserve touch and keyboard parity.
-- Provide accessible labels for canvas and icon-only controls.
-- Respect `prefers-reduced-motion`.
-- Keep the WebGL device pixel ratio capped unless measurements justify a
-  change.
-- Preserve instanced wall and biome geometry for large `20×20` mazes.
-- Dispose WebGL geometries, materials, observers, frames, and the renderer when
-  the world unmounts.
+- יש להשתמש ב־TypeScript עם טיפוסי תחום מפורשים.
+- יש להעדיף פונקציות טהורות ללוגיקת המבוך והניקוד.
+- יש להשתמש בשמות תיאוריים ולהימנע ממשתנים בני אות אחת מחוץ לחישובים מקומיים.
+- אין להוסיף תלות עבור פעולה שאפשר לממש בבירור באמצעות ממשקי הפלטפורמה.
+- אין להוסיף שרת כדי לפתור דרישה מקומית למכשיר.
+- הערות קוד יסבירו כוונה שאינה ברורה מאליה, ולא כל שורה.
+- יש לשמור על שוויון בין שליטת מגע לשליטת מקלדת.
+- יש לספק תוויות נגישות לרכיבי Canvas ולפקדים מבוססי אייקון.
+- יש לכבד את `prefers-reduced-motion`.
+- יש להגביל את צפיפות הפיקסלים של WebGL, אלא אם מדידות מצדיקות שינוי.
+- יש לשמר גאומטריית מופעים לקירות ולסביבות במבוכים גדולים של `20×20`.
+- בעת פירוק העולם יש לשחרר גאומטריות, חומרים, מאזינים, מסגרות ואת מנוע הרינדור.
 
-## UI rules
+## כללי ממשק
 
-- Preserve the deep-green, mint, amber, and warm-cream palette unless the
-  product direction explicitly changes.
-- Maintain one obvious primary action per screen.
-- Avoid dashboard-style clutter inside the game.
-- Do not display the complete maze, a minimap, breadcrumbs, or the solution
-  during `play`.
-- Use motion to clarify a phase change; motion must never delay input longer
-  than the designed transition.
-- Validate narrow portrait and short landscape layouts after structural UI
-  changes.
+- יש לשמור על פלטת הירוק העמוק, המנטה, הענבר והקרם, אלא אם כיוון המוצר משתנה.
+- בכל מסך תהיה פעולה ראשית ברורה אחת.
+- יש להימנע מעומס בסגנון לוח מחוונים בתוך המשחק.
+- בזמן `play` אין להציג מבוך מלא, מפה מוקטנת, פירורי דרך או פתרון.
+- יש להשתמש בתנועה כדי להבהיר שינוי שלב, בלי לעכב קלט מעבר לזמן המעבר המתוכנן.
+- לאחר שינוי מבני יש לאמת תצוגה אנכית צרה ותצוגה אופקית נמוכה.
 
-## Testing rules
+## כללי בדיקה
 
-Generator tests must continue to verify:
+בדיקות מחולל המבוך חייבות להמשיך לוודא:
 
-- all cells are reachable;
-- shared walls agree;
-- a size `N` maze has `N² - 1` open cell-to-cell edges;
-- start-to-exit distance is positive.
+- כל התאים נגישים;
+- קירות משותפים תואמים;
+- למבוך בגודל `N` יש `N² - 1` קשתות פתוחות בין תאים;
+- המרחק מהכניסה ליציאה חיובי.
 
-Add focused tests for new pure logic. Do not replace invariant tests with
-snapshot-only coverage.
+יש להוסיף בדיקות ממוקדות ללוגיקה טהורה חדשה. אין להחליף בדיקות עקרונות בבדיקות
+צילום מצב בלבד.
 
-## Security rules
+## כללי אבטחה
 
-- Never commit credentials, deployment tokens, `.env` files, or user data.
-- Do not transmit local statistics to a remote service without an explicit
-  product and privacy change.
-- Treat imported maze seeds, challenge links, and replay data as untrusted if
-  those features are added.
-- Review [SECURITY.md](./SECURITY.md) before adding persistence, authentication,
-  networking, user-generated content, or third-party scripts.
+- אין לשמור במאגר פרטי גישה, אסימוני פריסה, קובצי `.env` או נתוני משתמש.
+- אין להעביר סטטיסטיקות מקומיות לשירות חיצוני ללא שינוי מפורש במוצר ובפרטיות.
+- אם יתווספו זרעי מבוך, קישורי אתגר או שחזורי משחק, יש להתייחס אליהם כקלט לא אמין.
+- לפני הוספת שמירה מרוחקת, אימות, רשת, תוכן משתמשים או סקריפט צד שלישי יש לעיין
+  ב־[SECURITY.md](./SECURITY.md).
 
-## Deployment
+## פריסה
 
-The application uses the `vinext` build and Cloudflare-compatible worker entry
-already present in the repository. Preserve `.openai/hosting.json` and the
-Sites Vite plugin when deploying through Sites.
+היישום משתמש בבניית `vinext` ובנקודת כניסה תואמת Cloudflare שכבר קיימות במאגר.
+בעת פריסה דרך Sites יש לשמר את `.openai/hosting.json` ואת תוסף Sites עבור Vite.
 
-The deployment sequence is:
+רצף הפריסה:
 
-1. Validate and build.
-2. Commit the exact source state.
-3. Push that commit.
-4. Package the matching `dist/` output.
-5. Save and deploy that version.
+1. אימות ובנייה.
+2. שמירת מצב המקור המדויק ב־commit.
+3. דחיפת אותו commit.
+4. אריזת פלט `dist/` התואם.
+5. שמירת הגרסה ופריסתה.
 
-Never deploy a build produced from a different commit than the published
-source.
+אין לפרוס בנייה שנוצרה ממצב קוד שונה מזה שפורסם במאגר.
 
-## Documentation ownership
+## אחריות על מסמכים
 
-- `README.md`: current repository overview and setup
-- `PRD.md`: product intent and acceptance criteria
-- `AGENT.md`: implementation constraints
-- `SECURITY.md`: security posture and reporting
-- `CHANGELOG.md`: user-visible release history
-- `WORK_LOGIC.md`: authoritative runtime and algorithm description
+- `README.md` — סקירת המאגר והוראות ההפעלה העדכניות
+- `PRD.md` — כוונת המוצר ותנאי הקבלה
+- `AGENT.md` — מגבלות וכללי מימוש
+- `SECURITY.md` — מצב האבטחה ותהליך דיווח
+- `CHANGELOG.md` — היסטוריית גרסאות הנראית למשתמש
+- `WORK_LOGIC.md` — תיאור מוסמך של זמן הריצה והאלגוריתמים
 
-Documentation must describe shipped behavior, not planned behavior presented as
-complete.
+התיעוד יתאר יכולות שכבר פורסמו, ולא תוכניות עתידיות כאילו כבר הושלמו.

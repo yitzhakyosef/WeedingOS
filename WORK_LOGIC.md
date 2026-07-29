@@ -1,22 +1,21 @@
-# Work Logic
+# לוגיקת העבודה של AmazeING
 
-This document is the authoritative technical description of the AmazeING MVP
-runtime. It explains how user actions, game state, maze data, scoring,
-persistence, rendering, and audio fit together.
+מסמך זה הוא התיאור הטכני המוסמך של זמן הריצה בגרסת ה־MVP. הוא מסביר כיצד
+פעולות המשתמש, מצב המשחק, נתוני המבוך, הניקוד, השמירה, הרינדור והאודיו מתחברים.
 
-## 1. Runtime architecture
+## 1. ארכיטקטורת זמן־ריצה
 
 ```mermaid
 flowchart TB
-    UI["app/page.tsx<br/>screens and run orchestration"]
-    GEN["lib/maze.ts<br/>maze domain logic"]
-    MAP["MemoryMazeCanvas<br/>full-map renderer"]
-    WORLD["MazeWorld3D<br/>third-person WebGL renderer"]
-    CONTENT["game-content.ts<br/>characters and biomes"]
-    TOUCH["VirtualJoystick<br/>touch direction source"]
-    KEYS["Keyboard listener<br/>desktop direction source"]
-    STORE["localStorage<br/>settings and statistics"]
-    AUDIO["Web Audio API<br/>ambient and cues"]
+    UI["app/page.tsx<br/>מסכים ותזמור הריצה"]
+    GEN["lib/maze.ts<br/>לוגיקת תחום המבוך"]
+    MAP["MemoryMazeCanvas<br/>רינדור המפה המלאה"]
+    WORLD["MazeWorld3D<br/>רינדור WebGL בגוף שלישי"]
+    CONTENT["game-content.ts<br/>דמויות וסביבות"]
+    TOUCH["VirtualJoystick<br/>קלט כיוון במגע"]
+    KEYS["מאזין מקלדת<br/>קלט כיוון במחשב"]
+    STORE["localStorage<br/>הגדרות וסטטיסטיקות"]
+    AUDIO["Web Audio API<br/>אווירה ומשוב"]
 
     UI --> GEN
     UI --> CONTENT
@@ -28,82 +27,83 @@ flowchart TB
     UI --> AUDIO
 ```
 
-The maze module is pure and does not depend on React, browser APIs, rendering,
-or persistence. The memory canvas and Three.js world receive immutable maze and
-player data and render it. The page component owns the state machine and all
-side effects.
+מודול המבוך הוא טהור ואינו תלוי ב־React, בממשקי דפדפן, ברינדור או בשמירה.
+רכיב מפת הזיכרון ועולם Three.js מקבלים נתוני מבוך ושחקן שאינם ניתנים לשינוי
+ומרנדרים אותם. רכיב העמוד מחזיק את מכונת המצבים ואת כל תופעות הלוואי.
 
-## 2. Screen state
+## 2. מצבי המסך
 
-The top-level `screen` value selects one application surface:
+הערך העליון `screen` בוחר את אזור היישום:
 
-| Screen | Purpose |
+| מסך | מטרה |
 | --- | --- |
-| `menu` | Difficulty selection and main navigation |
-| `game` | Memory, transition, play, pause, and victory phases |
-| `settings` | Local audio, input, graphics, and reset controls |
-| `statistics` | Aggregated local progress |
-| `exit` | Web-appropriate end-of-session state |
+| `menu` | בחירת קושי וניווט ראשי |
+| `characters` | אוסף הדמויות ובחירת הדמות הפעילה |
+| `game` | זיכרון, מעבר, משחק, השהיה וניצחון |
+| `settings` | אודיו, קלט, גרפיקה ואיפוס מקומיים |
+| `statistics` | התקדמות מקומית מצטברת |
+| `exit` | מצב סיום המתאים ליישום ווב |
 
-Only `game` has a nested run phase.
+רק למסך `game` יש שלב ריצה פנימי.
 
-## 3. Run phase state machine
+## 3. מכונת המצבים של הריצה
 
 ```mermaid
 stateDiagram-v2
-    [*] --> memory: Start game
-    memory --> transition: Countdown reaches zero
-    memory --> transition: Player selects "I'm ready"
-    transition --> play: 1.45 second camera transition
-    play --> paused: Pause or Escape
-    paused --> play: Resume or Escape
-    paused --> memory: Restart maze
-    play --> victory: Player enters exit cell
-    victory --> memory: Next maze
-    victory --> memory: Play again
-    victory --> [*]: Main menu
+    [*] --> memory: התחלת משחק
+    memory --> transition: הספירה מגיעה לאפס
+    memory --> transition: השחקן מוכן
+    transition --> play: מעבר מצלמה של 1.45 שניות
+    play --> paused: השהיה או Escape
+    paused --> play: המשך או Escape
+    paused --> memory: הפעלה מחדש
+    play --> victory: כניסה לתא היציאה
+    victory --> memory: המבוך הבא
+    victory --> memory: משחק חוזר
+    victory --> [*]: תפריט ראשי
 ```
 
 ### `memory`
 
-- The complete maze is visible.
-- `memoryLeft` decreases every `100 ms`.
-- A tone plays when the displayed integer countdown changes.
-- Selecting **I'm ready** preserves remaining time in `memoryBonus`.
-- Reaching zero automatically starts the transition.
+- המבוך המלא גלוי.
+- `memoryLeft` קטן בכל `100ms`.
+- צליל נשמע כאשר המספר השלם המוצג בספירה משתנה.
+- בחירה בהתחלה מוקדמת שומרת את הזמן שנותר בתוך `memoryBonus`.
+- הגעה לאפס מתחילה את המעבר אוטומטית.
 
 ### `transition`
 
-- The memory map visually scales, tilts, blurs, and fades.
-- Movement is disabled.
-- After `1.45 seconds`, `playStartedAt` is set and phase becomes `play`.
+- מפת הזיכרון משתנה בקנה מידה, נוטה, מיטשטשת ונעלמת.
+- התנועה חסומה.
+- לאחר `1.45` שניות נקבע `playStartedAt` והשלב הופך ל־`play`.
 
 ### `play`
 
-- The full map is removed.
-- The clock derives from `Date.now() - playStartedAt`.
-- Keyboard and virtual joystick input call the same movement function.
-- Only a local radius is rendered around the player.
+- המפה המלאה מוסרת.
+- השעון נגזר מ־`Date.now() - playStartedAt`.
+- המקלדת והג׳ויסטיק קוראים לאותה פונקציית תנועה.
+- מוצגים רק המסדרונות המקומיים שהמצלמה יכולה לראות.
 
 ### `paused`
 
-- Movement and the play timer interval stop.
-- Resume reconstructs `playStartedAt` as:
+- התנועה ומרווח העדכון של השעון נעצרים.
+- בהמשך המשחק `playStartedAt` נבנה מחדש כך:
 
 ```text
 Date.now() - elapsedSeconds × 1000
 ```
 
-This excludes paused time without maintaining a separate pause accumulator.
+כך זמן ההשהיה אינו נספר, ללא צורך בצובר השהיות נפרד.
 
 ### `victory`
 
-- Movement stops.
-- Final elapsed time and score are frozen.
-- Statistics update once.
-- A three-note victory cue plays.
+- התנועה נעצרת.
+- זמן הסיום והניקוד מוקפאים.
+- הסטטיסטיקות מתעדכנות פעם אחת.
+- מושמע רצף ניצחון בן שלושה צלילים.
+- אם השלב החדש פותח דמות, היא מוצגת במסך הניצחון.
 
-## 4. Maze data model
+## 4. מודל נתוני המבוך
 
 ```ts
 type Maze = {
@@ -127,107 +127,102 @@ type Cell = {
 };
 ```
 
-Coordinates use `x` from left to right and `y` from top to bottom. The entrance
-is at `(0, size - 1)` and the exit is at `(size - 1, 0)`.
+הציר `x` מתקדם משמאל לימין והציר `y` מלמעלה למטה. הכניסה נמצאת
+ב־`(0, size - 1)` והיציאה ב־`(size - 1, 0)`.
 
-## 5. Perfect-maze generation
+## 5. יצירת מבוך מושלם
 
-The generator uses randomized depth-first search with recursive-backtracking
-behavior implemented iteratively with a stack.
+המחולל משתמש בחיפוש אקראי לעומק, עם התנהגות של חזרה לאחור הממומשת באופן
+איטרטיבי באמצעות מחסנית.
 
-### Generation algorithm
+### אלגוריתם היצירה
 
-1. Create an `N×N` grid with all four walls closed.
-2. Mark the entrance as visited and push it onto a stack.
-3. Read the cell at the top of the stack.
-4. Collect its in-bounds, unvisited cardinal neighbors.
-5. If none exist, pop the cell and continue.
-6. Otherwise, choose a random neighbor.
-7. Remove the current cell's wall toward that neighbor.
-8. Remove the neighbor's opposite wall.
-9. Mark the neighbor visited and push it.
-10. Continue until the stack is empty.
+1. יצירת רשת `N×N` שכל ארבעת הקירות בכל תא סגורים.
+2. סימון הכניסה כמבוקר והכנסתה למחסנית.
+3. קריאת התא שבראש המחסנית.
+4. איסוף השכנים החוקיים שלא בוקרו בארבעת הכיוונים.
+5. אם אין שכנים כאלה, הוצאת התא והמשך.
+6. אחרת, בחירת שכן אקראי.
+7. הסרת הקיר של התא הנוכחי לכיוון השכן.
+8. הסרת הקיר הנגדי של השכן.
+9. סימון השכן כמבוקר והכנסתו למחסנית.
+10. המשך עד שהמחסנית ריקה.
 
-This produces a connected spanning tree. For `N²` cells, the result has exactly
-`N² - 1` open cell-to-cell edges. A tree has one and only one simple path
-between any pair of cells, which satisfies the product's unique-solution
-requirement.
+התוצאה היא עץ פורש מקושר. עבור `N²` תאים קיימות בדיוק `N² - 1` קשתות פתוחות
+בין תאים. בעץ יש מסלול פשוט אחד ויחיד בין כל שני תאים, ולכן מתקיימת דרישת
+הפתרון היחיד.
 
-### Distance preprocessing
+### חישוב מרחקים מראש
 
-After generation, breadth-first search starts at the exit and records the
-shortest number of cell moves to the exit for every cell:
+לאחר היצירה מתחיל חיפוש לרוחב מן היציאה, ונשמר מספר הצעדים הקצר ביותר ליציאה
+מכל תא:
 
 ```text
 distances[exit.y][exit.x] = 0
 ```
 
-Because the maze is a tree, this shortest route is also the only route.
+מכיוון שהמבוך הוא עץ, המסלול הקצר ביותר הוא גם המסלול היחיד. המרחק מן הכניסה
+נשמר בתוך `solutionLength`.
 
-The entrance's distance becomes `solutionLength`.
+## 6. תנועה
 
-## 6. Movement
-
-All inputs first resolve to one of four camera-relative intentions:
+כל הקלטים מתורגמים תחילה לאחת מארבע כוונות יחסיות למצלמה:
 
 ```text
-north = forward
-east  = right
-south = backward
-west  = left
+north = קדימה
+east  = ימינה
+south = אחורה
+west  = שמאלה
 ```
 
-The current facing direction rotates these intentions into world-cardinal
-movement. The player moves immediately in the resolved direction; there is no
-separate turn-only action. A blocked direction still rotates the character and
-camera so the player can inspect the corridor.
+כיוון המבט הנוכחי מסובב כוונות אלה לכיווני העולם. השחקן מתקדם מיד בכיוון
+שהתקבל; אין פעולת סיבוב נפרדת. כיוון חסום עדיין מסובב את הדמות ואת המצלמה כדי
+לאפשר בחינת המסדרון.
 
-### Movement pipeline
+### צינור התנועה
 
 ```mermaid
 flowchart TD
-    INPUT["Keyboard or joystick direction"] --> PHASE{"Phase is play?"}
-    PHASE -- No --> STOP["Ignore input"]
-    PHASE -- Yes --> LOCK{"Movement delay passed?"}
-    LOCK -- No --> STOP
-    LOCK -- Yes --> WALL{"Wall blocks direction?"}
-    WALL -- Yes --> BUMP["Visual bump + low tone"]
-    WALL -- No --> MOVE["Calculate next cell"]
-    MOVE --> METRICS["Update steps, visited set, wrong turns"]
-    METRICS --> PLAYER["Set player target"]
-    PLAYER --> EXIT{"At exit?"}
-    EXIT -- No --> DONE["Continue run"]
-    EXIT -- Yes --> WIN["Freeze time and score run"]
+    INPUT["קלט מהמקלדת או מהג׳ויסטיק"] --> PHASE{"השלב הוא play?"}
+    PHASE -- "לא" --> STOP["התעלמות מהקלט"]
+    PHASE -- "כן" --> LOCK{"הסתיים עיכוב התנועה?"}
+    LOCK -- "לא" --> STOP
+    LOCK -- "כן" --> WALL{"הכיוון חסום בקיר?"}
+    WALL -- "כן" --> BUMP["משוב התנגשות וצליל נמוך"]
+    WALL -- "לא" --> MOVE["חישוב התא הבא"]
+    MOVE --> METRICS["עדכון צעדים, ביקורים ופניות שגויות"]
+    METRICS --> PLAYER["קביעת יעד השחקן"]
+    PLAYER --> EXIT{"זהו תא היציאה?"}
+    EXIT -- "לא" --> DONE["המשך הריצה"]
+    EXIT -- "כן" --> WIN["הקפאת הזמן וחישוב הניקוד"]
 ```
 
-The movement delay is:
+עיכוב התנועה מחושב כך:
 
 ```text
 175 - sensitivity × 0.85 milliseconds
 ```
 
-The sensitivity range is `10–100`, producing a bounded input-repeat interval.
+טווח הרגישות הוא `10–100`, ולכן מרווח החזרה נשאר מוגבל.
 
-### Visual interpolation
+### החלקה חזותית
 
-Logical movement changes the player cell immediately. The 3D world keeps a
-separate visual point and moves it toward the logical target each animation
-frame:
+התנועה הלוגית משנה מיד את תא השחקן. עולם התלת־ממד שומר נקודה חזותית נפרדת
+ומקרב אותה ליעד בכל פריים:
 
 ```text
 visual += (target - visual) × 0.16
 ```
 
-Collision and victory remain grid-exact while the presentation feels smooth.
+ההתנגשות והניצחון נשארים מדויקים לרשת, בעוד שהתנועה נראית חלקה.
 
-## 7. Wrong-turn logic
+## 7. לוגיקת פנייה שגויה
 
-A wrong turn is counted when all conditions are true:
+פנייה שגויה נספרת כאשר כל התנאים מתקיימים:
 
-1. The move is valid.
-2. The destination cell has not been visited during this run.
-3. The destination's exit distance is greater than the current cell's exit
-   distance.
+1. התנועה חוקית.
+2. תא היעד טרם בוקר בריצה הנוכחית.
+3. מרחק תא היעד מן היציאה גדול ממרחק התא הנוכחי.
 
 ```text
 isNewWrongTurn =
@@ -235,16 +230,12 @@ isNewWrongTurn =
   AND distance(destination) > distance(current)
 ```
 
-This model:
+כך המערכת מזהה התרחקות מהיציאה, אינה מענישה שוב על אותו ענף, אינה סופרת
+התנגשות בקיר ואינה סופרת תנועה הכרחית לעבר היציאה.
 
-- recognizes movement away from the exit;
-- avoids punishing a player repeatedly for the same branch;
-- does not count wall collisions;
-- does not count necessary movement toward the exit.
+## 8. התקדמות
 
-## 8. Progress
-
-The HUD progress percentage is derived from remaining exit distance:
+אחוז ההתקדמות בממשק נגזר מן המרחק שנותר:
 
 ```text
 progress =
@@ -255,12 +246,12 @@ progress =
   ) × 100
 ```
 
-Progress can decrease when the player takes a wrong branch, which accurately
-reflects movement away from the exit without exposing the map.
+ההתקדמות יכולה לרדת כאשר השחקן פונה לענף שגוי. כך היא משקפת התרחקות מן היציאה
+בלי לחשוף את המפה.
 
-## 9. Scoring
+## 9. ניקוד
 
-### Components
+### רכיבים
 
 ```text
 efficiency = min(1, solutionLength / completedSteps)
@@ -273,7 +264,7 @@ memory =
   min(1, unusedMemorySeconds / max(1, configuredMemorySeconds))
 ```
 
-### Final formula
+### נוסחה סופית
 
 ```text
 rawScore =
@@ -287,20 +278,20 @@ rawScore =
 finalScore = max(100, round(rawScore))
 ```
 
-### Grade
+### דירוג
 
 ```text
 score >= 850  →  ★★★
 score >= 650  →  ★★
-otherwise     →  ★
+אחרת          →  ★
 ```
 
-The score prioritizes route recall and completion speed while allowing an
-optional reward for ending the study phase early.
+הניקוד נותן עדיפות לזכירת המסלול ולמהירות ההשלמה, ומוסיף תגמול אופציונלי על
+סיום מוקדם של שלב השינון.
 
-## 10. Statistics
+## 10. סטטיסטיקות
 
-The stored statistics shape is:
+מבנה הסטטיסטיקות השמור:
 
 ```ts
 type GameStats = {
@@ -316,19 +307,18 @@ type GameStats = {
 };
 ```
 
-### Update timing
+### מועד העדכון
 
-- `gamesPlayed` increments when a maze run starts.
-- `wins`, solve time, completed steps, score, streak, and level update only on
-  victory.
+- `gamesPlayed` גדל כאשר ריצת מבוך מתחילה.
+- ניצחונות, זמן, צעדים, ניקוד, רצף ושלב מתעדכנים רק בניצחון.
 - `winRate = wins / gamesPlayed`.
 - `averageSolveTime = totalSolveTime / wins`.
-- `fastest = min(previousFastest, currentSolveTime)`, with zero treated as
-  unset.
+- `fastest = min(previousFastest, currentSolveTime)`, כאשר אפס נחשב לערך לא מוגדר.
 
-Abandoned runs reduce win rate but do not add completed-run time or steps.
+ריצות שננטשו מפחיתות את אחוז הניצחונות, אך אינן מוסיפות זמן או צעדים של ריצות
+שהושלמו.
 
-## 11. Settings
+## 11. הגדרות
 
 ```ts
 type GameSettings = {
@@ -340,76 +330,73 @@ type GameSettings = {
 };
 ```
 
-- High graphics renders a larger local radius than Low.
-- Character stores the currently selected unlocked explorer.
-- Sensitivity changes the movement-repeat delay.
-- Music controls the ambient oscillator gain.
-- Sound controls one-shot effects.
+- גרפיקה גבוהה מציגה טווח מקומי גדול יותר מגרפיקה נמוכה.
+- `character` שומר את הדמות הפתוחה שנבחרה.
+- `sensitivity` משנה את עיכוב החזרה של הקלט.
+- `music` שולט בעוצמת צליל האווירה.
+- `sound` שולט באפקטים קצרים.
 
-## 12. Local persistence
+## 12. שמירה מקומית
 
-On initial client mount:
+בעלייה הראשונית בצד הלקוח:
 
-1. Read both versioned storage keys.
-2. Parse saved JSON.
-3. Merge saved values over safe defaults.
-4. Continue with defaults if access or parsing fails.
-5. Mark hydration complete.
+1. קריאת שני מפתחות האחסון בעלי הגרסה.
+2. פענוח JSON שנשמר.
+3. מיזוג ערכים שמורים מעל ברירות מחדל בטוחות.
+4. המשך עם ברירות המחדל אם הגישה או הפענוח נכשלים.
+5. סימון השלמת הטעינה המקומית.
 
-After hydration, settings and statistics are serialized whenever they change.
+לאחר הטעינה, ההגדרות והסטטיסטיקות נשמרות בכל שינוי:
 
 ```text
 amazeing-settings-v1
 amazeing-stats-v1
 ```
 
-Reset progress replaces statistics with defaults. It does not change
-preferences.
+איפוס ההתקדמות מחליף את הסטטיסטיקות בברירות המחדל, ואינו משנה את ההעדפות.
 
-## 13. Rendering
+## 13. רינדור
 
-### Memory canvas
+### מפת הזיכרון
 
-- Fits the maze into the available canvas rectangle.
-- Draws alternating subtle cell surfaces.
-- Draws each cell's four walls.
-- Adds glowing entrance and exit markers.
-- Caps device pixel ratio at `2`.
+- התאמת המבוך לשטח ה־Canvas הזמין.
+- ציור משטחי תאים עדינים לסירוגין.
+- ציור ארבעת הקירות של כל תא.
+- הוספת סימוני כניסה ויציאה זוהרים.
+- הגבלת צפיפות הפיקסלים ל־`2`.
 
-### 3D world
+### עולם התלת־ממד
 
-- Converts each maze wall into an instanced 3D wall placement.
-- Builds forest tree trunks and canopies, ember basalt and glowing seams, or
-  frost walls and crystals from the same collision topology.
-- Uses themed ground, fog, hemisphere light, key light, particles, and portal.
-- Builds the selected full-body explorer from low-poly Three.js primitives.
-- Smoothly interpolates character position, facing angle, limb swing, camera
-  position, and camera target.
-- Places the camera behind and above the character inside the current corridor.
-- Uses fog and tall maze walls to prevent a complete-map view.
-- High mode enables antialiasing, shadows, higher pixel ratio, and farther fog.
-- Low mode reduces pixel ratio, particles, and view distance.
+- המרת כל קיר במבוך למיקום קיר תלת־ממדי משוכפל.
+- בניית גזעים וצמרות ביער, בזלת וחריצים זוהרים באש, או קירות קרח וגבישים בכפור.
+- שימוש בקרקע, ערפל, תאורת חצי־כדור, תאורה מרכזית, חלקיקים ושער לפי הסביבה.
+- בניית הדמות שנבחרה מגופים בסיסיים של Three.js בסגנון low-poly.
+- החלקה של מיקום הדמות, זווית המבט, תנועת הגפיים, המצלמה ויעד המצלמה.
+- מיקום המצלמה מאחורי הדמות ומעליה, בתוך המסדרון הנוכחי.
+- שימוש בערפל ובקירות גבוהים כדי למנוע תצוגה של המבוך כולו.
+- מצב גבוה מפעיל החלקת קצוות, צללים, צפיפות פיקסלים גבוהה וערפל רחוק יותר.
+- מצב נמוך מפחית צפיפות פיקסלים, חלקיקים וטווח ראייה.
 
-The complete maze data exists in memory, but the camera can see only nearby 3D
-corridors from the character's position.
+נתוני המבוך המלאים קיימים בזיכרון, אך המצלמה רואה רק מסדרונות קרובים ממיקום
+הדמות.
 
-## 14. Character progression and biomes
+## 14. התקדמות דמויות וסביבות
 
-Characters unlock according to saved level:
+הדמויות נפתחות לפי השלב השמור:
 
 ```text
-1 Sprig
-2 Ember
-3 Frost
-5 Mossfox
-7 Pebble
+1  Sprig
+2  Ember
+3  Frost
+5  Mossfox
+7  Pebble
 10 Nova
 ```
 
-Selection is saved in settings. Characters are cosmetic in the MVP and do not
-change maze rules or score.
+הבחירה נשמרת בהגדרות. ב־MVP הדמויות הן חזותיות בלבד ואינן משנות את כללי המבוך
+או את הניקוד.
 
-The biome is fixed when a run starts and cycles by level:
+הסביבה נקבעת בתחילת הריצה ומתחלפת לפי השלב:
 
 ```text
 (level - 1) mod 3
@@ -418,54 +405,54 @@ The biome is fixed when a run starts and cycles by level:
 2 → Frostbound Vale
 ```
 
-## 15. Audio
+## 15. אודיו
 
-Audio is created through the Web Audio API after user interaction.
+האודיו נוצר באמצעות Web Audio API לאחר אינטראקציה של המשתמש.
 
-- Ambient music: a very low-volume sine oscillator
-- Countdown: short high-frequency ticks
-- Movement: alternating quiet footstep-like tones
-- Wall contact: short low-frequency cue
-- Transition: soft confirmation tone
-- Victory: delayed ascending three-note chord
+- מוזיקת אווירה: גל סינוס בעוצמה נמוכה מאוד
+- ספירה לאחור: צלילים קצרים בתדר גבוה
+- תנועה: צלילי צעדים שקטים ומתחלפים
+- פגיעה בקיר: צליל קצר בתדר נמוך
+- מעבר: צליל אישור עדין
+- ניצחון: רצף עולה ומושהה של שלושה צלילים
 
-Gain ramps prevent clicks and keep all sounds restrained.
+שינויי עוצמה הדרגתיים מונעים נקישות ושומרים על אופי מאופק.
 
-## 16. Responsive behavior
+## 16. התנהגות רספונסיבית
 
-- Desktop uses a two-column menu and keyboard hints.
-- Tablet collapses the menu to one column.
-- Touch or narrow layouts display the joystick.
-- Portrait memory view stacks copy above the maze.
-- Short landscape layouts reduce vertical spacing and control size.
-- The game uses `100svh` to account for mobile browser chrome.
-- Reduced-motion preference collapses animation and transition durations.
+- במחשב התפריט מוצג בשתי עמודות ומופיעים רמזי מקלדת.
+- בטאבלט התפריט מתכנס לעמודה אחת.
+- במסכי מגע או במסכים צרים מוצג ג׳ויסטיק.
+- בתצוגת זיכרון אנכית הטקסט מופיע מעל המבוך.
+- בתצוגה אופקית נמוכה מצטמצמים הרווחים וגודל הפקדים.
+- המשחק משתמש ב־`100svh` כדי להתחשב בממשק הדפדפן במובייל.
+- העדפת הפחתת תנועה מקצרת אנימציות ומעברים.
 
-## 17. Validation
+## 17. אימות
 
-### Maze invariant test
+### בדיקת עקרונות המבוך
 
-For multiple generated mazes at each supported size, tests assert:
+עבור מספר מבוכים מכל גודל נתמך, הבדיקות מוודאות:
 
-- every cell has a non-negative exit distance;
-- east/west and north/south walls are symmetrical;
-- open edge count equals `N² - 1`;
-- entrance-to-exit solution length is positive.
+- לכל תא מרחק לא־שלילי מן היציאה;
+- הקירות מזרח–מערב וצפון–דרום סימטריים;
+- מספר הקשתות הפתוחות הוא `N² - 1`;
+- אורך הפתרון מן הכניסה ליציאה חיובי.
 
-### Rendered shell test
+### בדיקת המעטפת המרונדרת
 
-The production worker is loaded and requested as HTML. The test checks:
+עובד הייצור נטען ומתבצעת אליו בקשת HTML. הבדיקה מוודאת:
 
-- HTTP success;
-- HTML content type;
-- product metadata and key menu copy;
-- absence of starter-preview artifacts.
+- הצלחת HTTP;
+- סוג תוכן HTML;
+- מטא־דאטה של המוצר וטקסט מרכזי בתפריט;
+- היעדר רכיבי תצוגה מקדימה של פרויקט ההתחלה.
 
-### Release gate
+### שער הפצה
 
 ```bash
 npm test
 npx tsc --noEmit
 ```
 
-Both must pass before a release source commit is packaged or deployed.
+שתי הפקודות חייבות לעבור לפני שמצב המקור נשמר, נארז ונפרס.

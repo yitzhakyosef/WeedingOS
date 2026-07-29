@@ -1,136 +1,130 @@
 # AmazeING
 
-**AmazeING** is a responsive spatial-memory maze adventure. Instead of solving
-a maze through trial and error, the player studies a complete map for a few
-seconds and then leads a collectible explorer through a living 3D world from
-memory.
+**AmazeING** הוא משחק מבוך רספונסיבי לאימון הזיכרון המרחבי. במקום לפתור מבוך
+באמצעות ניסוי וטעייה, השחקן לומד את המפה המלאה במשך מספר שניות, ולאחר מכן מוביל
+דמות אספנות בתוך עולם תלת־ממדי חי — מהזיכרון בלבד.
 
-[Play the private production build](https://amazeing-memory-maze.isaayo15.chatgpt.site)
+[למשחק בגרסת הייצור](https://amazeing-memory-maze.isaayo15.chatgpt.site)
 
-## MVP status
+## מצב גרסת ה־MVP
 
-Version `0.2.0` is a complete playable web MVP with:
+גרסה `0.2.0` היא גרסת MVP מלאה וניתנת למשחק, הכוללת:
 
-- Procedurally generated perfect mazes with exactly one route between any two
-  cells
-- Easy (`8×8`), Medium (`12×12`), and Hard (`20×20`) difficulties
-- A timed memory phase with an optional early-start bonus
-- A cinematic map-to-gameplay transition
-- A true 3D third-person camera following the selected explorer from inside the
-  maze
-- Six collectible characters with milestone-based unlocks and local selection
-- Rotating Forest, Ember, and Frost worlds with distinct geometry, lighting,
-  fog, materials, portals, and particles
-- WASD, arrow-key, and touch joystick controls
-- Step, wrong-turn, time, efficiency, and memory-bonus scoring
-- One-to-three-star performance grades
-- Local statistics, settings, level progression, and reset controls
-- Generative ambient audio and interaction sounds
-- Responsive portrait and landscape layouts
-- Accessible labels, keyboard focus states, and reduced-motion support
+- יצירה פרוצדורלית של מבוכים מושלמים, עם מסלול יחיד בין כל שני תאים
+- שלוש רמות קושי: קל (`8×8`), בינוני (`12×12`) וקשה (`20×20`)
+- שלב זיכרון מתוזמן עם בונוס עבור התחלה מוקדמת
+- מעבר קולנועי ממפת המבוך אל שלב המשחק
+- מצלמת גוף שלישי אמיתית העוקבת אחר הדמות מתוך המבוך
+- שש דמויות אספנות הנפתחות לפי אבני דרך, עם בחירה מקומית של הדמות הפעילה
+- עולמות מתחלפים של יער, אש וקרח, עם גאומטריה, תאורה, ערפל, חומרים,
+  שערים וחלקיקים ייחודיים
+- שליטה באמצעות `WASD`, מקשי החצים וג׳ויסטיק מגע
+- ניקוד המבוסס על צעדים, פניות שגויות, זמן, יעילות ובונוס זיכרון
+- דירוג ביצועים של כוכב אחד עד שלושה
+- סטטיסטיקות מקומיות, הגדרות, התקדמות בשלבים ואיפוס התקדמות
+- מוזיקת אווירה וצלילי משוב שנוצרים בזמן אמת
+- התאמה למסכים אופקיים ואנכיים
+- תוויות נגישות, מצבי מיקוד במקלדת ותמיכה בהפחתת תנועה
 
-## Product loop
+## לולאת המשחק
 
 ```mermaid
 flowchart LR
-    A["Generate a perfect maze"] --> B["Memorize the full map"]
-    B --> C["Cinematic transition"]
-    C --> D["Navigate from memory"]
-    D --> E["Reach the exit"]
-    E --> F["Score and statistics"]
+    A["יצירת מבוך מושלם"] --> B["שינון המפה המלאה"]
+    B --> C["מעבר קולנועי"]
+    C --> D["ניווט מהזיכרון"]
+    D --> E["הגעה ליציאה"]
+    E --> F["ניקוד ועדכון סטטיסטיקות"]
     F --> A
 ```
 
-## Controls
+## שליטה
 
-| Platform | Input | Action |
+| פלטפורמה | קלט | פעולה |
 | --- | --- | --- |
-| Desktop | `W` or `↑` | Move north |
-| Desktop | `D` or `→` | Move east |
-| Desktop | `S` or `↓` | Move south |
-| Desktop | `A` or `←` | Move west |
-| Desktop | `Esc` | Pause or resume |
-| Touch | Virtual joystick | Move in the selected direction |
+| מחשב | `W` או `↑` | תנועה קדימה ביחס למצלמה |
+| מחשב | `D` או `→` | תנועה ימינה ביחס למצלמה |
+| מחשב | `S` או `↓` | תנועה לאחור ביחס למצלמה |
+| מחשב | `A` או `←` | תנועה שמאלה ביחס למצלמה |
+| מחשב | `Esc` | השהיה או המשך |
+| מסך מגע | ג׳ויסטיק וירטואלי | תנועה בכיוון שנבחר |
 
-Movement is world-relative and collision-safe. Pressing toward a wall produces
-feedback without increasing the step count.
+התנועה מחושבת ביחס לכיוון המצלמה ובטוחה מפני חציית קירות. ניסיון לנוע אל תוך
+קיר מפעיל משוב חזותי וקולי, אך אינו מגדיל את מונה הצעדים.
 
-## Project structure
+## מבנה הפרויקט
 
 ```text
 app/
-  globals.css            Product-wide visual system and responsive layouts
-  layout.tsx             Metadata, fonts, and root HTML layout
-  page.tsx               Application shell, screens, state, scoring, and audio
+  globals.css            מערכת העיצוב והפריסות הרספונסיביות
+  layout.tsx             מטא־דאטה, גופנים ומעטפת ה-HTML הראשית
+  page.tsx               מסכים, מצב המשחק, ניקוד, שמירה ואודיו
 components/game/
-  MazeCanvases.tsx       Full-map memory-phase canvas renderer
-  MazeWorld3D.tsx        Three.js world, biome, avatar, and camera renderer
-  VirtualJoystick.tsx    Touch and click movement control
+  MazeCanvases.tsx       הצגת המפה המלאה בשלב הזיכרון
+  MazeWorld3D.tsx        עולם Three.js, דמויות, סביבות ומצלמה
+  VirtualJoystick.tsx    בקר תנועה למגע וללחיצה
 lib/
-  game-content.ts        Character roster, unlocks, and biome rotation
-  maze.ts                Perfect-maze generation and movement primitives
+  game-content.ts        דמויות, אבני דרך לפתיחה וסבב הסביבות
+  maze.ts                יצירת מבוך מושלם וכללי התנועה
 tests/
-  maze.test.mjs          Generator connectivity and uniqueness checks
-  rendered-html.test.mjs Production shell rendering check
+  maze.test.mjs          בדיקות קישוריות וייחודיות של המבוך
+  rendered-html.test.mjs בדיקת מעטפת הייצור המרונדרת
 worker/
-  index.ts               Cloudflare-compatible application entry point
+  index.ts               נקודת כניסה תואמת Cloudflare
 .openai/
-  hosting.json           Sites project metadata
+  hosting.json           נתוני פרויקט Sites
 ```
 
-The product requirements are in [PRD.md](./PRD.md), implementation rules for
-future coding agents are in [AGENT.md](./AGENT.md), and the complete runtime
-flow is in [WORK_LOGIC.md](./WORK_LOGIC.md).
+דרישות המוצר מתועדות ב־[PRD.md](./PRD.md), כללי העבודה לסוכני פיתוח נמצאים
+ב־[AGENT.md](./AGENT.md), ותיאור זרימת המערכת המלא נמצא
+ב־[WORK_LOGIC.md](./WORK_LOGIC.md).
 
-## Local development
+## פיתוח מקומי
 
-### Requirements
+### דרישות
 
-- Node.js `22.13.0` or newer
+- Node.js בגרסה `22.13.0` ומעלה
 - npm
 
-### Start the app
+### הפעלת היישום
 
 ```bash
 npm install
 npm run dev
 ```
 
-The local development server normally starts at `http://localhost:3000`.
+שרת הפיתוח המקומי עולה בדרך כלל בכתובת `http://localhost:3000`.
 
-### Validate a change
+### אימות שינוי
 
 ```bash
 npm test
 npx tsc --noEmit
 ```
 
-`npm test` creates a production build, verifies the rendered game shell, and
-generates multiple mazes at every supported size to check connectivity, wall
-symmetry, and the perfect-maze edge invariant.
+הפקודה `npm test` יוצרת גרסת ייצור, מאמתת את מעטפת המשחק המרונדרת ומייצרת
+מספר מבוכים מכל גודל נתמך כדי לבדוק קישוריות, סימטריית קירות ואת תנאי המבוך
+המושלם.
 
-## Persistence and privacy
+## שמירת מידע ופרטיות
 
-AmazeING has no login, backend, analytics, advertising, or remote gameplay
-database. Preferences and gameplay statistics are stored only in browser
-`localStorage` under versioned keys:
+ל־AmazeING אין התחברות, שרת נתונים, אנליטיקה, פרסום או מסד נתונים מרוחק למשחק.
+ההעדפות וסטטיסטיקות המשחק נשמרות רק ב־`localStorage` של הדפדפן, תחת מפתחות
+בעלי גרסה:
 
 - `amazeing-settings-v1`
 - `amazeing-stats-v1`
 
-Clearing browser storage or using **Settings → Reset progress** removes this
-local data.
+ניקוי נתוני הדפדפן או שימוש ב־**הגדרות ← איפוס התקדמות** מוחק את המידע המקומי.
 
-## Documentation
+## מסמכי הפרויקט
 
-- [PRD.md](./PRD.md) — product requirements and acceptance criteria
-- [AGENT.md](./AGENT.md) — repository rules for coding agents
-- [SECURITY.md](./SECURITY.md) — security model and reporting policy
-- [CHANGELOG.md](./CHANGELOG.md) — release history
-- [WORK_LOGIC.md](./WORK_LOGIC.md) — game state, algorithms, scoring, and data
-  flow
+- [PRD.md](./PRD.md) — דרישות המוצר ותנאי הקבלה
+- [AGENT.md](./AGENT.md) — כללי המאגר לסוכני פיתוח
+- [SECURITY.md](./SECURITY.md) — מודל האבטחה ומדיניות הדיווח
+- [CHANGELOG.md](./CHANGELOG.md) — היסטוריית הגרסאות
+- [WORK_LOGIC.md](./WORK_LOGIC.md) — מצבי המשחק, האלגוריתמים, הניקוד וזרימת הנתונים
 
-## License
+## רישיון
 
-No license has been granted yet. All rights are reserved by the repository
-owner until a license file is added.
+טרם הוענק רישיון לפרויקט. כל הזכויות שמורות לבעל המאגר עד להוספת קובץ רישיון.

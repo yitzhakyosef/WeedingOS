@@ -1,308 +1,293 @@
-# Product Requirements Document
+# מסמך דרישות מוצר — AmazeING
 
-## 1. Product summary
+## 1. תקציר המוצר
 
-| Field | Definition |
+| שדה | הגדרה |
 | --- | --- |
-| Product | AmazeING |
-| Version | MVP `0.2.0` |
-| Platform | Responsive web app |
-| Genre | Spatial-memory puzzle |
-| Primary interaction | Memorize a maze, then navigate it without the full map |
-| Data model | Device-local only |
-| Audience | Casual puzzle players, students, lecturers, investors, early testers |
+| מוצר | AmazeING |
+| גרסה | MVP `0.2.0` |
+| פלטפורמה | יישום ווב רספונסיבי |
+| סוגה | חידת זיכרון מרחבי |
+| אינטראקציה מרכזית | שינון מבוך ולאחר מכן ניווט ללא המפה המלאה |
+| מודל נתונים | מידע מקומי במכשיר בלבד |
+| קהל יעד | שחקני חידות מזדמנים, תלמידים, מרצים, משקיעים ובודקים מוקדמים |
 
-AmazeING reframes the familiar maze as a memory challenge. The full route is
-available only during a short study period. When play begins, the complete map
-is removed and the player must rely on their spatial memory.
+AmazeING הופך את המבוך המוכר לאתגר זיכרון. המסלול המלא זמין רק במשך זמן לימוד
+קצר. עם תחילת המשחק המפה המלאה נעלמת, והשחקן נדרש להסתמך על הזיכרון המרחבי שלו.
 
-## 2. Product vision
+## 2. חזון המוצר
 
-Create a polished, immediately understandable memory game that feels calm,
-premium, fair, and replayable. A first-time player should understand the
-objective without a tutorial wall, while repeat players should find meaningful
-challenge through larger procedural mazes and shorter study periods.
+ליצור משחק זיכרון מלוטש, ברור באופן מיידי, רגוע, איכותי, הוגן ובעל ערך למשחק
+חוזר. שחקן חדש צריך להבין את המטרה בלי מדריך ארוך, ושחקנים חוזרים צריכים לחוות
+אתגר משמעותי באמצעות מבוכים פרוצדורליים גדולים יותר וזמני שינון קצרים יותר.
 
-### Design principles
+### עקרונות עיצוב
 
-1. **Memory over guessing** — the full map is always shown before navigation.
-2. **Fair challenge** — every maze is solvable and has one unique path between
-   any pair of cells.
-3. **Low friction** — no account, installation, onboarding form, or backend is
-   required.
-4. **Quiet clarity** — hierarchy, motion, audio, and feedback remain restrained.
-5. **Earned difficulty** — complexity grows through maze size, route length,
-   intersections, and memory pressure rather than surprise mechanics.
+1. **זיכרון לפני ניחוש** — המפה המלאה מוצגת תמיד לפני הניווט.
+2. **אתגר הוגן** — כל מבוך פתיר וקיים מסלול יחיד בין כל שני תאים.
+3. **כניסה חלקה** — אין צורך בחשבון, בהתקנה, בטופס הרשמה או בשרת יישום.
+4. **בהירות שקטה** — ההיררכיה, התנועה, האודיו והמשוב נשארים מאופקים.
+5. **קושי שמרוויחים** — המורכבות עולה באמצעות גודל המבוך, אורך המסלול,
+   ההסתעפויות ולחץ הזיכרון, ולא באמצעות הפתעות לא הוגנות.
 
-## 3. Goals and non-goals
+## 3. מטרות ומה אינו נכלל
 
-### MVP goals
+### מטרות ה־MVP
 
-- Deliver the complete study-to-navigation-to-victory loop.
-- Generate replayable mazes without impossible layouts.
-- Support keyboard and touch play.
-- Store preferences and progress locally.
-- Present a credible commercial-quality visual and interaction direction.
-- Maintain smooth performance on contemporary desktop and mobile browsers.
+- לספק לולאה מלאה של שינון, ניווט וניצחון.
+- ליצור מבוכים חוזרים ללא מבנים בלתי־פתירים.
+- לתמוך במקלדת ובמסכי מגע.
+- לשמור העדפות והתקדמות באופן מקומי.
+- להציג כיוון חזותי ואינטראקטיבי באיכות מסחרית.
+- לשמור על ביצועים חלקים בדפדפנים מודרניים במחשב ובמובייל.
 
-### MVP non-goals
+### מחוץ להיקף ה־MVP
 
-- User accounts or cloud save
-- Multiplayer or friend challenges
-- Global leaderboards
-- Monetization, subscriptions, or advertising
-- Analytics or behavioral tracking
-- Daily challenges
-- Skins, achievements, power-ups, or seasonal content
-- A custom maze editor
+- חשבונות משתמשים או שמירה בענן
+- משחק מרובה משתתפים או אתגרי חברים
+- לוחות מובילים גלובליים
+- מונטיזציה, מנויים או פרסום
+- אנליטיקה או מעקב התנהגותי
+- אתגרים יומיים
+- יכולות מיוחדות, הישגים או תוכן עונתי
+- עורך מבוכים מותאם אישית
 
-These capabilities may be considered after the core retention and difficulty
-curve have been validated.
+אפשר לשקול יכולות אלה לאחר אימות השימור, האיזון ועקומת הקושי של המשחק המרכזי.
 
-## 4. Target users
+## 4. משתמשי היעד
 
-### Casual puzzle player
+### שחקן חידות מזדמן
 
-Wants a short, calming challenge that can be understood in seconds and played
-in a browser without commitment.
+מחפש אתגר קצר ורגוע שאפשר להבין בתוך שניות ולשחק בדפדפן ללא התחייבות.
 
-### Mastery-oriented player
+### שחקן מכוון שליטה
 
-Wants increasingly difficult mazes, measurable improvement, cleaner runs, and a
-high score to beat.
+מחפש מבוכים קשים יותר, שיפור מדיד, ריצות נקיות ושיא אישי לשבירה.
 
-### Lecturer or evaluator
+### מרצה או מעריך
 
-Wants a polished, coherent demonstration of procedural generation, game state,
-interaction design, local persistence, and responsive web engineering.
+מחפש הדגמה מלוטשת ועקבית של יצירה פרוצדורלית, ניהול מצב משחק, עיצוב
+אינטראקציה, שמירה מקומית ופיתוח ווב רספונסיבי.
 
-## 5. Core user journey
+## 5. מסע המשתמש המרכזי
 
-1. The player arrives at the main menu.
-2. The player chooses Easy, Medium, or Hard.
-3. The app generates a new perfect maze.
-4. The full map, entrance, exit, and countdown appear.
-5. The player studies the route or chooses **I'm ready** early.
-6. The map zooms away and the local gameplay view appears.
-7. The player navigates with keyboard or touch controls.
-8. The HUD reports time, steps, wrong turns, level, attempts, and progress.
-9. Reaching the exit stops the run and calculates a score.
-10. The victory screen shows stars, score, run metrics, and next actions.
-11. Statistics and level progress are stored locally.
+1. השחקן מגיע לתפריט הראשי.
+2. השחקן בוחר רמת קושי: קל, בינוני או קשה.
+3. היישום יוצר מבוך מושלם חדש.
+4. המפה המלאה, הכניסה, היציאה והספירה לאחור מופיעות.
+5. השחקן משנן את המסלול או בוחר להתחיל מוקדם.
+6. המפה נעלמת במעבר קולנועי ותצוגת המשחק המקומית מופיעה.
+7. השחקן מנווט באמצעות מקלדת או מסך מגע.
+8. ממשק המשחק מציג זמן, צעדים, פניות שגויות, שלב, ניסיונות והתקדמות.
+9. הגעה ליציאה מסיימת את הריצה ומחשבת ניקוד.
+10. מסך הניצחון מציג כוכבים, ניקוד, מדדים ופעולות המשך.
+11. הסטטיסטיקות וההתקדמות נשמרות במכשיר.
 
-## 6. Functional requirements
+## 6. דרישות תפקודיות
 
-### 6.1 Main menu
+### 6.1 תפריט ראשי
 
-- Show the AmazeING identity and product proposition.
-- Offer Play, Statistics, Settings, and Exit.
-- Let the player select a difficulty before starting.
-- Show current level and best score when available.
-- Show memory duration and the perfect-maze promise.
+- הצגת המותג AmazeING והבטחת המוצר.
+- הצעת משחק, אוסף דמויות, סטטיסטיקות, הגדרות ויציאה.
+- בחירת רמת קושי לפני תחילת משחק.
+- הצגת השלב הנוכחי והשיא, אם קיים.
+- הצגת משך השינון וההבטחה למבוך מושלם.
+- הצגת הדמות שנבחרה והסביבה הצפויה בשלב הבא.
 
-### 6.2 Maze generation
+### 6.2 יצירת מבוך
 
-- Generate a new maze for each run.
-- Support `8×8`, `12×12`, and `20×20` cell grids.
-- Produce a connected spanning tree:
-  - every cell is reachable;
-  - there are no loops;
-  - there is exactly one valid path between any two cells.
-- Keep entrance and exit visually distinct.
-- Precompute distance-to-exit data for progress and wrong-turn detection.
+- יצירת מבוך חדש לכל ריצה.
+- תמיכה ברשתות בגודל `8×8`, `12×12` ו־`20×20`.
+- יצירת עץ פורש מקושר:
+  - כל תא נגיש;
+  - אין לולאות;
+  - קיים מסלול תקין יחיד בין כל שני תאים.
+- שמירה על הבחנה חזותית ברורה בין הכניסה ליציאה.
+- חישוב מראש של המרחק ליציאה עבור התקדמות וזיהוי פניות שגויות.
 
-### 6.3 Memory phase
+### 6.3 שלב הזיכרון
 
-- Display the entire maze top-down.
-- Highlight the entrance in mint and the exit in amber.
-- Display a visible countdown.
-- Allow the player to start early.
-- Carry unused study time into the score as a bounded bonus.
-- Reduce study time gradually as the saved level rises, with a three-second
-  lower bound.
+- הצגת המבוך כולו במבט־על.
+- סימון הכניסה בירוק־מנטה והיציאה בענבר.
+- הצגת ספירה לאחור ברורה.
+- אפשרות להתחיל לפני תום הזמן.
+- המרת זמן השינון שלא נוצל לבונוס מוגבל בניקוד.
+- הפחתה הדרגתית של זמן השינון ככל שהשלב עולה, עד למינימום של שלוש שניות.
 
-### 6.4 Transition
+### 6.4 מעבר
 
-- Remove the complete map through a cinematic zoom, tilt, blur, and fade.
-- Display a short confidence cue before navigation.
-- Respect the operating system's reduced-motion preference.
+- הסרת המפה המלאה באמצעות התקרבות, הטיה, טשטוש ועמעום.
+- הצגת מסר ביטחון קצר לפני הניווט.
+- כיבוד הגדרת מערכת ההפעלה להפחתת תנועה.
 
-### 6.5 Gameplay
+### 6.5 משחק
 
-- Render a real-time 3D environment from a camera following behind the
-  character inside the maze.
-- Hide the complete maze.
-- Translate directional input relative to the character-facing camera while
-  preserving immediate, non-tank movement.
-- Prevent movement through walls.
-- Smoothly interpolate visual movement between cells.
-- Rotate the character and camera toward the attempted direction, including
-  when inspecting a blocked corridor.
-- Count a step only after a successful move.
-- Count a wrong turn when the player first enters an unvisited cell farther
-  from the exit than the current cell.
-- Avoid counting repeated exploration of the same wrong cell more than once.
-- Detect victory when the player reaches the exit.
+- רינדור סביבת תלת־ממד בזמן אמת, ממצלמה העוקבת מאחורי הדמות בתוך המבוך.
+- הסתרת המפה המלאה.
+- תרגום הקלט לכיוונים יחסיים למצלמה, ללא מצב של סיבוב בלבד.
+- מניעת מעבר דרך קירות.
+- החלקת התנועה החזותית בין התאים.
+- סיבוב הדמות והמצלמה לכיוון שנבחר, גם כאשר המסדרון חסום.
+- ספירת צעד רק לאחר תנועה מוצלחת.
+- ספירת פנייה שגויה כאשר השחקן נכנס לראשונה לתא לא־מבוקר הרחוק יותר מהיציאה.
+- הימנעות מספירה חוזרת של אותו תא שגוי.
+- זיהוי ניצחון עם ההגעה לתא היציאה.
 
-### 6.6 Characters and collection
+### 6.6 דמויות ואוסף
 
-- Provide six original collectible explorers: Sprig, Ember, Frost, Mossfox,
-  Pebble, and Nova.
-- Begin with Sprig unlocked.
-- Unlock additional explorers at levels `2`, `3`, `5`, `7`, and `10`.
-- Provide a dedicated collection screen.
-- Allow any unlocked character to be selected.
-- Preserve character selection locally.
-- Announce a newly unlocked explorer on the victory screen.
-- Keep gameplay ability identical across characters in the MVP.
+- הצגת שש דמויות מקוריות לאיסוף: Sprig, Ember, Frost, Mossfox, Pebble ו־Nova.
+- פתיחת Sprig כברירת מחדל.
+- פתיחת דמויות נוספות בשלבים `2`, `3`, `5`, `7` ו־`10`.
+- מסך אוסף ייעודי.
+- בחירת כל דמות שכבר נפתחה.
+- שמירת הבחירה באופן מקומי.
+- הכרזה על דמות חדשה במסך הניצחון.
+- שמירה על יכולות משחק זהות לכל הדמויות ב־MVP.
 
-### 6.7 Biome rotation
+### 6.7 סבב סביבות
 
-- Cycle the run environment by saved level:
-  - Whispering Forest
-  - Ember Hollow
-  - Frostbound Vale
-- Give each biome distinct walls, ground, lighting, fog, particles, and exit
-  presentation.
-- Keep maze topology and collision rules identical across themes.
-- Show the upcoming biome on the main menu and memory screen.
+- החלפת סביבת המשחק לפי השלב השמור:
+  - היער הלוחש — Whispering Forest
+  - בקעת הגחלים — Ember Hollow
+  - עמק הכפור — Frostbound Vale
+- הענקת קירות, קרקע, תאורה, ערפל, חלקיקים ויציאה ייחודיים לכל סביבה.
+- שמירה על אותה טופולוגיית מבוך ואותם כללי התנגשות בכל הסביבות.
+- הצגת הסביבה הצפויה בתפריט ובשלב הזיכרון.
 
-### 6.8 HUD and pause
+### 6.8 ממשק משחק והשהיה
 
-- Show level, elapsed time, attempts, steps, wrong turns, and route progress.
-- Provide a pause button.
-- Support `Esc` to pause and resume on desktop.
-- Stop the run clock while paused.
-- Offer Resume, Restart maze, and Main menu.
+- הצגת שלב, זמן, ניסיונות, צעדים, פניות שגויות והתקדמות במסלול.
+- כפתור השהיה.
+- תמיכה ב־`Esc` להשהיה ולהמשך במחשב.
+- עצירת שעון הריצה בזמן השהיה.
+- פעולות המשך, הפעלה מחדש וחזרה לתפריט.
 
-### 6.9 Victory and scoring
+### 6.9 ניצחון וניקוד
 
-- Stop the clock on arrival at the exit.
-- Display completion time, wrong turns, steps, score, best score, and stars.
-- Offer Next maze, Play again, and Main menu.
-- Update local statistics after a completed run.
+- עצירת השעון עם ההגעה ליציאה.
+- הצגת זמן, פניות שגויות, צעדים, ניקוד, שיא וכוכבים.
+- פעולות למבוך הבא, משחק חוזר וחזרה לתפריט.
+- עדכון הסטטיסטיקות המקומיות לאחר ריצה שהושלמה.
 
-### 6.10 Statistics
+### 6.10 סטטיסטיקות
 
-Store and display:
+יש לשמור ולהציג:
 
-- Games played
-- Wins and win rate
-- Fastest solve
-- Average solve time
-- Current streak
-- Longest streak
-- Total completed-run steps
-- Best score
-- Current level
+- מספר משחקים
+- ניצחונות ואחוז ניצחון
+- הפתרון המהיר ביותר
+- זמן פתרון ממוצע
+- רצף נוכחי
+- רצף ארוך ביותר
+- סך הצעדים בריצות שהושלמו
+- הניקוד הגבוה ביותר
+- השלב הנוכחי
 
-### 6.11 Settings
+### 6.11 הגדרות
 
-- Ambient music toggle
-- Sound effects toggle
-- Movement sensitivity slider
-- Low and High graphics modes
-- Two-step local progress reset
+- הפעלה וכיבוי של מוזיקת אווירה
+- הפעלה וכיבוי של אפקטים קוליים
+- מחוון רגישות לתנועה
+- מצבי גרפיקה נמוכה וגבוהה
+- איפוס התקדמות מקומית בשני שלבים
 
-### 6.12 Audio
+### 6.12 אודיו
 
-- Generate a quiet ambient tone after user interaction when music is enabled.
-- Provide soft cues for countdown, movement, wall contact, transition, and
-  victory.
-- Never autoplay audio before a user gesture.
+- יצירת צליל אווירה שקט לאחר אינטראקציית המשתמש, אם המוזיקה פעילה.
+- משוב עדין לספירה לאחור, תנועה, פגיעה בקיר, מעבר וניצחון.
+- אין להפעיל אודיו אוטומטית לפני מחוות משתמש.
 
-### 6.13 Exit
+### 6.13 יציאה
 
-- Provide a web-appropriate end-of-session screen.
-- Confirm that local progress is saved.
-- Allow the player to return to the game.
+- הצגת מסך סיום המתאים ליישום ווב.
+- אישור שההתקדמות המקומית נשמרה.
+- אפשרות לחזור למשחק.
 
-## 7. Difficulty model
+## 7. מודל הקושי
 
-| Difficulty | Grid | Base study time | Expected behavior |
+| רמת קושי | גודל רשת | זמן שינון בסיסי | התנהגות צפויה |
 | --- | ---: | ---: | --- |
-| Easy | `8×8` | 7 seconds | Learn the loop and form a route memory |
-| Medium | `12×12` | 5 seconds | More intersections and longer solutions |
-| Hard | `20×20` | 4 seconds | High route density and sustained recall |
+| קל | `8×8` | 7 שניות | לימוד הלולאה ויצירת זיכרון למסלול |
+| בינוני | `12×12` | 5 שניות | יותר הסתעפויות ומסלולים ארוכים |
+| קשה | `20×20` | 4 שניות | צפיפות מסלול גבוהה וזיכרון מתמשך |
 
-Every fourth saved level reduces the selected difficulty's study time by one
-second until the three-second minimum is reached.
+כל ארבעה שלבים שנשמרו מפחיתים שנייה אחת מזמן השינון של רמת הקושי שנבחרה, עד
+למינימום של שלוש שניות.
 
-## 8. Scoring model
+## 8. מודל הניקוד
 
-The score combines:
+הניקוד משלב:
 
-- `46%` route efficiency
-- `44%` completion speed
-- `10%` unused memory time
-- an `18` point deduction for each wrong turn
+- `46%` יעילות במסלול
+- `44%` מהירות השלמה
+- `10%` זמן זיכרון שלא נוצל
+- הפחתה של `18` נקודות לכל פנייה שגויה
 
-The result is floored at `100` points. Star thresholds are:
+הניקוד המינימלי הוא `100`. ספי הכוכבים:
 
-| Stars | Score |
+| כוכבים | ניקוד |
 | --- | ---: |
 | ★★★ | `850+` |
 | ★★ | `650–849` |
 | ★ | `100–649` |
 
-The exact formula is documented in [WORK_LOGIC.md](./WORK_LOGIC.md).
+הנוסחה המדויקת מתועדת ב־[WORK_LOGIC.md](./WORK_LOGIC.md).
 
-## 9. UX and visual requirements
+## 9. דרישות חוויית משתמש ועיצוב
 
-- Premium minimalism inspired by quiet architectural puzzle games.
-- Deep green environment, mint entrance/player, and amber exit/reward.
-- Rounded controls and restrained translucency.
-- Strong typography with low visual clutter.
-- Clear hover, pressed, disabled, and keyboard-focus states.
-- Portrait and landscape support.
-- Touch targets sized for comfortable mobile play.
-- No pixel art, aggressive flashes, or loud audio.
+- מינימליזם איכותי בהשראת משחקי חידות אדריכליים רגועים.
+- סביבות תלת־ממד עשירות של יער, אש וקרח.
+- ירוק עמוק, מנטה, ענבר וקרם חם כשפת המותג.
+- דמויות חמודות ומובחנות עם צללית ברורה.
+- פקדים מעוגלים ושקיפות מאופקת.
+- טיפוגרפיה ברורה ועומס חזותי נמוך.
+- מצבים ברורים לריחוף, לחיצה, השבתה ומיקוד מקלדת.
+- תמיכה בתצוגה אופקית ואנכית.
+- אזורי מגע נוחים במובייל.
+- ללא הבהובים אגרסיביים או אודיו רועש.
 
-## 10. Accessibility requirements
+## 10. דרישות נגישות
 
-- Keyboard-accessible menus and controls
-- Visible focus indicators
-- Accessible names for icon-only controls and canvases
-- Live announcements for important state changes
-- Sufficient text and control contrast
-- Reduced-motion mode
-- No essential information conveyed by color alone
+- תפריטים ופקדים נגישים באמצעות מקלדת
+- סימוני מיקוד נראים
+- שמות נגישים לפקדים מבוססי אייקון ולרכיבי Canvas
+- הכרזות חיות על שינויים חשובים
+- ניגודיות מספקת
+- מצב הפחתת תנועה
+- אין להסתמך על צבע בלבד להעברת מידע חיוני
 
-## 11. Non-functional requirements
+## 11. דרישות לא־תפקודיות
 
-- Fast initial load
-- No application backend
-- No unnecessary runtime dependencies
-- High-frame-rate WebGL gameplay rendering
-- Instanced maze geometry and a capped device pixel ratio to control rendering
-  cost
-- Local persistence failures must not prevent play
-- Maze generation must complete synchronously at supported sizes
-- Production output must be Cloudflare Worker-compatible
+- טעינה ראשונית מהירה
+- ללא שרת יישום
+- ללא תלויות זמן־ריצה מיותרות
+- רינדור WebGL בקצב פריימים גבוה
+- גאומטריה משוכפלת למבוך והגבלת צפיפות הפיקסלים לשמירה על ביצועים
+- כשל בשמירה המקומית לא ימנע משחק
+- יצירת המבוך תושלם באופן סינכרוני בכל הגדלים הנתמכים
+- פלט הייצור יהיה תואם Cloudflare Worker
 
-## 12. Success criteria
+## 12. תנאי קבלה
 
-The MVP is acceptable when:
+ה־MVP מאושר כאשר:
 
-1. Every generated maze at every supported size is connected and perfect.
-2. A player can complete the entire loop with keyboard or touch input.
-3. Pausing does not add time to a run.
-4. Statistics survive a page refresh on the same device.
-5. Reset progress clears locally stored gameplay statistics.
-6. The interface remains usable in portrait and landscape layouts.
-7. Production build, type-check, maze tests, and rendered-shell test pass.
+1. כל מבוך בכל גודל נתמך הוא מקושר ומושלם.
+2. אפשר להשלים את כל לולאת המשחק באמצעות מקלדת או מסך מגע.
+3. זמן ההשהיה אינו מתווסף לזמן הריצה.
+4. הסטטיסטיקות נשמרות לאחר רענון באותו מכשיר.
+5. איפוס ההתקדמות מוחק את נתוני המשחק המקומיים.
+6. הממשק שימושי בתצוגה אופקית ואנכית.
+7. בניית הייצור, בדיקת הטיפוסים ובדיקות המבוך והמעטפת עוברות בהצלחה.
 
-## 13. Future roadmap
+## 13. מפת דרכים עתידית
 
-Potential post-MVP work, in suggested validation order:
-
-1. Difficulty telemetry and playtest balancing
-2. Daily challenge with deterministic seeds
-3. Ghost replay and route review
-4. Achievements and cosmetic player skins
-5. Challenge links and friend comparisons
-6. Cloud save and authenticated profiles
-7. Ranked leaderboards and anti-cheat controls
-8. Custom maze creator
-9. Multiplayer variants
-10. Ethical monetization only after retention is proven
+1. איזון קושי על בסיס מבחני משחק
+2. אתגר יומי עם זרעים דטרמיניסטיים
+3. שחזור ריצה ובחינת המסלול
+4. הישגים ופריטי מראה לדמויות
+5. קישורי אתגר והשוואה בין חברים
+6. שמירה בענן ופרופילים מאומתים
+7. לוחות מובילים והגנות נגד רמאות
+8. יוצר מבוכים מותאם אישית
+9. מצבי משחק מרובי משתתפים
+10. מונטיזציה אתית רק לאחר הוכחת שימור משתמשים
