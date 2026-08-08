@@ -85,6 +85,8 @@ components/
 db/
   schema.ts                  ordered D1 schema statements
   migrations/0001_initial.sql
+drizzle/
+  0001_initial.sql           deployment-packaged D1 migration mirror
 lib/
   calculations.ts            pure financial/date/attendance helpers
   domain.ts                  shared TypeScript domain model and metadata
@@ -104,4 +106,3 @@ tests/
 - Files use R2; metadata remains queryable in D1. Preview is enabled for browser-supported MIME types.
 - Forms use client-side field constraints plus server-side validation. The server remains authoritative.
 - CSV is the portable export format for guests, venues, vendors, budget and payments.
-

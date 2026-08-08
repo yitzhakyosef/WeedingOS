@@ -82,6 +82,7 @@ The canonical schema lives in two forms:
 
 - `db/schema.ts` contains one prepared statement per table/index for safe runtime initialization.
 - `db/migrations/0001_initial.sql` is the inspectable initial migration for deployment and maintenance.
+- `drizzle/0001_initial.sql` mirrors that migration in the directory packaged by Sites for hosted D1 provisioning.
 
 All money fields are stored as integer agorot. Dates are ISO `YYYY-MM-DD`, timestamps are UTC ISO-8601, and every core table includes a `wedding_id` boundary.
 
@@ -141,4 +142,3 @@ Not implemented in this MVP:
 - Financial totals are explainable and derived from visible records.
 - Destructive actions require confirmation.
 - Seed values remain editable and clearly distinguish known facts from missing details.
-
