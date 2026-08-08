@@ -1,6 +1,8 @@
-/** Cloudflare Worker entry point for AmazeING. */
+/** Cloudflare Worker entry point for WeddingOS. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
+import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
+import { handleWeddingApi } from "./api";
 
 interface AssetFetcher {
   fetch(request: Request): Promise<Response>;
@@ -8,6 +10,8 @@ interface AssetFetcher {
 
 interface Env {
   ASSETS: AssetFetcher;
+  DB: D1Database;
+  WEDDING_FILES: R2Bucket;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -31,6 +35,9 @@ interface ExecutionContext {
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+
+    const apiResponse = await handleWeddingApi(request, env);
+    if (apiResponse) return apiResponse;
 
     if (url.pathname === "/_vinext/image") {
       const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];

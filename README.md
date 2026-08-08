@@ -1,132 +1,144 @@
-# AmazeING
+# WeddingOS
 
-**AmazeING** הוא משחק מבוך רספונסיבי לאימון הזיכרון המרחבי. במקום לפתור מבוך
-באמצעות ניסוי וטעייה, השחקן לומד את המפה המלאה במשך מספר שניות, ולאחר מכן מוביל
-דמות אספנות בתוך עולם תלת־ממדי חי — מהזיכרון בלבד.
+WeddingOS is a Hebrew-first personal wedding management system for couples. It replaces scattered spreadsheets, notes, files, and chat messages with one practical source of truth for guests, venues, suppliers, money, tasks, dates, documents, notes, and decisions.
 
-[למשחק בגרסת הייצור](https://amazeing-memory-maze.isaayo15.chatgpt.site)
+The MVP is optimized for one couple managing one wedding. Its relational ownership model already scopes every domain record to a wedding so authentication, couple collaboration, and multiple events can be added without redesigning the core data model.
 
-## מצב גרסת ה־MVP
+## What is included
 
-גרסה `0.2.0` היא גרסת MVP מלאה וניתנת למשחק, הכוללת:
+- Premium responsive dashboard with countdown, guest status, budget position, venue favorite, supplier status, tasks, upcoming payments and dates, unresolved decisions, and recent activity
+- Guest families/groups, RSVP tracking, search, filters, sorting, bulk delete, CSV import, and CSV export
+- Venue comparison cards that always show advertised meal price and effective real price side by side
+- Mandatory/optional venue fees, estimated total cost, effective price warning above ₪270, ten-dimension rating, and a 52-question structured venue checklist
+- Vendor pipeline with contact information, quotes, agreed price, paid amount, balance, status, rating, and linked documents
+- Budget categories with planned, committed, paid, unpaid, category variance, and over-budget highlighting
+- Payment tracker with paid/upcoming/overdue status and a 30-day reminder view
+- Task tracker with today, week, overdue, and completed views, assignment, priority, status, and vendor/venue links
+- Month and list calendar for appointments, tastings, contracts, payments, registration, fittings, and the wedding date
+- R2-backed document upload, preview, download, filtering, linking, and deletion
+- Searchable, pinnable notes and a decision tracker with options, deadlines, and final choices
+- Editable wedding name, date window, estimated attendance, budget, currency, and language
+- Confirmation dialogs, friendly validation messages, loading states, and useful empty states
+- CSV export for guests, venues, vendors, budget, and payments
 
-- יצירה פרוצדורלית של מבוכים מושלמים, עם מסלול יחיד בין כל שני תאים
-- שלוש רמות קושי: קל (`8×8`), בינוני (`12×12`) וקשה (`20×20`)
-- שלב זיכרון מתוזמן עם בונוס עבור התחלה מוקדמת
-- מעבר קולנועי ממפת המבוך אל שלב המשחק
-- מצלמת גוף שלישי אמיתית העוקבת אחר הדמות מתוך המבוך
-- שש דמויות אספנות הנפתחות לפי אבני דרך, עם בחירה מקומית של הדמות הפעילה
-- עולמות מתחלפים של יער, אש וקרח, עם גאומטריה, תאורה, ערפל, חומרים,
-  שערים וחלקיקים ייחודיים
-- שליטה באמצעות `WASD`, מקשי החצים וג׳ויסטיק מגע מוגדל התומך בגרירה ובהקשה
-- ניקוד המבוסס על צעדים, פניות שגויות, זמן, יעילות ובונוס זיכרון
-- דירוג ביצועים של כוכב אחד עד שלושה
-- סטטיסטיקות מקומיות, הגדרות, התקדמות בשלבים ואיפוס התקדמות
-- מוזיקת אווירה וצלילי משוב שנוצרים בזמן אמת
-- התאמה למסכים אופקיים ואנכיים, לאזורי התצוגה הבטוחים ולגובה הדפדפן המשתנה במובייל
-- תוויות נגישות, מצבי מיקוד במקלדת ותמיכה בהפחתת תנועה
+## Technology
 
-## לולאת המשחק
+- Next.js 16, React 19, and TypeScript
+- Tailwind CSS 4 foundation plus a custom RTL design system
+- Vinext/Vite for Cloudflare-compatible Next.js output
+- Cloudflare D1 for durable relational records
+- Cloudflare R2 for uploaded document bytes
+- Cloudflare Worker API using prepared D1 statements
+- Lucide React icons
+- Node test runner, TypeScript, and ESLint for verification
 
-```mermaid
-flowchart LR
-    A["יצירת מבוך מושלם"] --> B["שינון המפה המלאה"]
-    B --> C["מעבר קולנועי"]
-    C --> D["ניווט מהזיכרון"]
-    D --> E["הגעה ליציאה"]
-    E --> F["ניקוד ועדכון סטטיסטיקות"]
-    F --> A
-```
+## Architecture
 
-## שליטה
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the ownership model, entity relationships, calculation boundary, runtime diagram, and source tree.
 
-| פלטפורמה | קלט | פעולה |
-| --- | --- | --- |
-| מחשב | `W` או `↑` | תנועה קדימה ביחס למצלמה |
-| מחשב | `D` או `→` | תנועה ימינה ביחס למצלמה |
-| מחשב | `S` או `↓` | תנועה לאחור ביחס למצלמה |
-| מחשב | `A` או `←` | תנועה שמאלה ביחס למצלמה |
-| מחשב | `Esc` | השהיה או המשך |
-| מסך מגע | גרירה או הקשה על הג׳ויסטיק הווירטואלי | תנועה בכיוון שנבחר |
-
-התנועה מחושבת ביחס לכיוון המצלמה ובטוחה מפני חציית קירות. ניסיון לנוע אל תוך
-קיר מפעיל משוב חזותי וקולי, אך אינו מגדיל את מונה הצעדים.
-במכשירים תומכים, פגיעה בקיר מפעילה גם רטט קצר. פקדי המגע נשארים מעל אזור
-המחוות של מערכת ההפעלה ואינם חוסמים את מדדי הריצה.
-
-## מבנה הפרויקט
+The main layers are:
 
 ```text
-app/
-  globals.css            מערכת העיצוב והפריסות הרספונסיביות
-  layout.tsx             מטא־דאטה, גופנים ומעטפת ה-HTML הראשית
-  page.tsx               מסכים, מצב המשחק, ניקוד, שמירה ואודיו
-components/game/
-  MazeCanvases.tsx       הצגת המפה המלאה בשלב הזיכרון
-  MazeWorld3D.tsx        עולם Three.js, דמויות, סביבות ומצלמה
-  VirtualJoystick.tsx    בקר תנועה למגע וללחיצה
-lib/
-  game-content.ts        דמויות, אבני דרך לפתיחה וסבב הסביבות
-  maze.ts                יצירת מבוך מושלם וכללי התנועה
-tests/
-  maze.test.mjs          בדיקות קישוריות וייחודיות של המבוך
-  rendered-html.test.mjs בדיקת מעטפת הייצור המרונדרת
-worker/
-  index.ts               נקודת כניסה תואמת Cloudflare
-.openai/
-  hosting.json           נתוני פרויקט Sites
+app/                 Next.js composition, metadata and global design system
+components/          reusable shell, UI primitives, and feature modules
+db/                  executable D1 schema and checked-in SQL migration
+lib/                 shared domain types, seed values, and pure calculations
+worker/              API routing, CRUD, export, validation, D1 and R2 access
+tests/               rendered-shell and calculation tests
 ```
 
-דרישות המוצר מתועדות ב־[PRD.md](./PRD.md), כללי העבודה לסוכני פיתוח נמצאים
-ב־[AGENT.md](./AGENT.md), ותיאור זרימת המערכת המלא נמצא
-ב־[WORK_LOGIC.md](./WORK_LOGIC.md).
+## Local setup
 
-## פיתוח מקומי
+Requirements:
 
-### דרישות
-
-- Node.js בגרסה `22.13.0` ומעלה
+- Node.js 22.13 or newer
 - npm
 
-### הפעלת היישום
+Install and run:
 
 ```bash
 npm install
 npm run dev
 ```
 
-שרת הפיתוח המקומי עולה בדרך כלל בכתובת `http://localhost:3000`.
+Open the exact local address printed by Vinext, normally `http://localhost:3000`.
 
-### אימות שינוי
+The Cloudflare Vite plugin creates project-local D1 and R2 development resources. On the first `/api/bootstrap` request the server safely applies `CREATE TABLE IF NOT EXISTS` statements and inserts editable starter data if no wedding exists.
+
+## Environment variables and bindings
+
+The MVP does not require application secrets or a `.env` file.
+
+Cloudflare resource bindings are declared in `.openai/hosting.json`:
+
+- `DB` — D1 relational database
+- `WEDDING_FILES` — R2 document bucket
+
+Hosted resource identifiers are owned and injected by Sites. Do not commit production database IDs, credentials, or user data.
+
+## Database setup
+
+The canonical schema lives in two forms:
+
+- `db/schema.ts` contains one prepared statement per table/index for safe runtime initialization.
+- `db/migrations/0001_initial.sql` is the inspectable initial migration for deployment and maintenance.
+
+All money fields are stored as integer agorot. Dates are ISO `YYYY-MM-DD`, timestamps are UTC ISO-8601, and every core table includes a `wedding_id` boundary.
+
+The starter data includes the March 7–11, 2027 date window, an estimate of 300 guests, and the four supplied venues. Venue prices remain zero and are explicitly labeled as not yet entered; no real-world price was invented.
+
+## Verification
 
 ```bash
-npm test
 npx tsc --noEmit
+npm run lint
+npm test
+npm run build
 ```
 
-הפקודה `npm test` יוצרת גרסת ייצור, מאמתת את מעטפת המשחק המרונדרת ומייצרת
-מספר מבוכים מכל גודל נתמך כדי לבדוק קישוריות, סימטריית קירות ואת תנאי המבוך
-המושלם.
+`npm test` includes the deployment build because rendered output is tested through the generated Worker.
 
-## שמירת מידע ופרטיות
+## Important venue rule
 
-ל־AmazeING אין התחברות, שרת נתונים, אנליטיקה, פרסום או מסד נתונים מרוחק למשחק.
-ההעדפות וסטטיסטיקות המשחק נשמרות רק ב־`localStorage` של הדפדפן, תחת מפתחות
-בעלי גרסה:
+WeddingOS never presents “price per guest” as the real venue price.
 
-- `amazeing-settings-v1`
-- `amazeing-stats-v1`
+```text
+venue total = price per guest × minimum commitment + mandatory fees
+effective price = venue total ÷ estimated attendance
+```
 
-ניקוי נתוני הדפדפן או שימוש ב־**הגדרות ← איפוס התקדמות** מוחק את המידע המקומי.
+The interface explains the difference and flags an effective price above the configured MVP target of ₪270 per guest.
 
-## מסמכי הפרויקט
+## CSV import and export
 
-- [PRD.md](./PRD.md) — דרישות המוצר ותנאי הקבלה
-- [AGENT.md](./AGENT.md) — כללי המאגר לסוכני פיתוח
-- [SECURITY.md](./SECURITY.md) — מודל האבטחה ומדיניות הדיווח
-- [CHANGELOG.md](./CHANGELOG.md) — היסטוריית הגרסאות
-- [WORK_LOGIC.md](./WORK_LOGIC.md) — מצבי המשחק, האלגוריתמים, הניקוד וזרימת הנתונים
+Guest import accepts UTF-8 CSV with common English or Hebrew headings including first name, last name, family/group, phone, email, side, invited count, and notes.
 
-## רישיון
+Exports include a UTF-8 BOM for reliable Hebrew opening in Excel and Google Sheets. Monetary fields are exported as integer agorot so precision is not lost.
 
-טרם הוענק רישיון לפרויקט. כל הזכויות שמורות לבעל המאגר עד להוספת קובץ רישיון.
+## Current authentication scope
+
+Authentication is deliberately deferred for the first usable MVP. The schema includes `users`, `wedding_members`, and per-wedding ownership. The API currently resolves the first active wedding. Before public multi-tenant use, add authentication and enforce membership checks for every read, write, export, and file route.
+
+## Roadmap
+
+Not implemented in this MVP:
+
+- RSVP through unique guest links
+- WhatsApp invitations and reminders
+- Seating and table management
+- Gift tracking
+- AI contract analysis and AI venue comparison
+- Automated reminders
+- Multi-user couple collaboration and family access
+- Vendor portal
+- Wedding-day timeline
+- Installable mobile PWA
+
+## Product principles
+
+- Hebrew and RTL are first-class, not a mirrored afterthought.
+- Durable wedding data never uses browser storage as its source of truth.
+- Financial totals are explainable and derived from visible records.
+- Destructive actions require confirmation.
+- Seed values remain editable and clearly distinguish known facts from missing details.
+
