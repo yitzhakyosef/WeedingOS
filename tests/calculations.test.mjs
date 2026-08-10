@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   daysUntilWedding,
+  displayDateToIso,
   effectiveVenuePrice,
   guestAttendanceEstimate,
+  isoToDisplayDate,
   paymentsDueSoon,
   venueTotalCost,
   vendorBalance,
@@ -23,6 +25,12 @@ const fees = [
 test("venue math includes only mandatory extras", () => {
   assert.equal(venueTotalCost(venue, fees), 8_100_000);
   assert.equal(effectiveVenuePrice(venue, fees, 300), 27_000);
+});
+
+test("dates round-trip between storage and DD/MM/YYYY display", () => {
+  assert.equal(isoToDisplayDate("2027-03-07"), "07/03/2027");
+  assert.equal(displayDateToIso("07/03/2027"), "2027-03-07");
+  assert.equal(displayDateToIso("31/02/2027"), "");
 });
 
 test("attendance estimate respects confirmed and declined groups", () => {
@@ -46,4 +54,3 @@ test("wedding countdown and due-soon window are deterministic", () => {
     { status: "Upcoming", dueDate: "2027-04-15" },
   ], 30, now).length, 1);
 });
-

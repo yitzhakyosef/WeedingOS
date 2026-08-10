@@ -85,16 +85,35 @@ export function paymentsDueSoon(
 
 export function dateLabel(value: string, includeYear = false) {
   if (!value) return "ללא תאריך";
-  return new Intl.DateTimeFormat("he-IL", {
-    day: "numeric",
-    month: "short",
-    year: includeYear ? "numeric" : undefined,
-  }).format(new Date(`${value}T12:00:00`));
+  void includeYear;
+  return isoToDisplayDate(value);
 }
 
 export function dateRangeLabel(start: string, end: string) {
   if (!start) return "טרם נקבע";
   if (!end || start === end) return dateLabel(start, true);
-  return `${dateLabel(start)}–${dateLabel(end, true)}`;
+  return `${dateLabel(start, true)}–${dateLabel(end, true)}`;
 }
 
+export function isoToDisplayDate(value: string) {
+  if (!value) return "";
+  const iso = value.slice(0, 10);
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return value;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+export function displayDateToIso(value: string) {
+  const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return "";
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const candidate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    candidate.getUTCFullYear() !== year ||
+    candidate.getUTCMonth() !== month - 1 ||
+    candidate.getUTCDate() !== day
+  ) return "";
+  return `${match[3]}-${match[2]}-${match[1]}`;
+}

@@ -1,28 +1,27 @@
 # WeddingOS security notes
 
-## MVP posture
+## Current private-MVP posture
 
-WeddingOS currently serves one wedding without a sign-in screen. It is suitable for a private MVP deployment, not public multi-tenant use.
+- Vercel requests are gated by `WEDDINGOS_ACCESS_USER` and `WEDDINGOS_ACCESS_PASSWORD` in `proxy.ts`.
+- A Vercel deployment without a configured password fails closed with HTTP 503.
+- The current shared credential is appropriate only for a small private MVP, not public or multi-tenant use.
+- Supabase tables have RLS enabled with no public policies. The server uses an elevated `sb_secret_...` key and performs the application authorization boundary.
 
 ## Implemented controls
 
-- Prepared D1 statements for values and allowlisted table/column mappings
-- Server-side required-field and non-negative-number validation
-- Per-wedding scoping on reads, updates, deletes, exports, and file downloads
-- Maximum document upload size of 15MB
-- R2 object keys namespaced by wedding and document IDs
-- No credentials, resource IDs, or personal user data committed to the repository
-- Exact MIME metadata retained for browser preview/download
-- Confirmation UI before destructive record and document actions
+- Secret key confined to `server-only` code and Vercel environment variables.
+- Allowlisted table/column mappings and server-side required/non-negative validation.
+- Per-wedding scoping for reads, writes, exports and file downloads.
+- Private Storage bucket, namespaced object keys and 15MB upload limit.
+- Excel files parsed in the browser; invalid rows are excluded before bulk submission.
+- Destructive actions require confirmation; production responses are not cached.
+- `.env*` is ignored except the non-secret example file.
 
 ## Required before public accounts
 
-- Add an authentication provider and secure session cookies.
-- Resolve the active wedding through `wedding_members`, never through the first database row.
-- Enforce membership and role checks on every route, including CSV and document endpoints.
-- Add upload MIME allowlisting and malware scanning for untrusted users.
-- Add rate limits, structured security logging, CSRF review, and backup/restore procedures.
-- Review retention and deletion obligations for guest contact and accessibility data.
+- Replace shared Basic Auth with Supabase Auth and secure sessions.
+- Resolve the active wedding through `wedding_members` and enforce roles on every route.
+- Add upload MIME allowlisting/malware scanning, rate limiting, CSRF review, audit retention and tested backups.
+- Define retention/deletion policy for guest phone, email, accessibility and meal data.
 
-Report a vulnerability privately to the repository owner. Do not include guest data, live files, credentials, or exploit payloads in public issues.
-
+If a Supabase secret leaks, rotate/delete it immediately in Settings → API Keys and update Vercel. Never paste live secrets into Git, issues, chat or client code.

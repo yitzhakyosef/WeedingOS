@@ -28,6 +28,7 @@ export type Wedding = {
 export type Guest = {
   id: string;
   weddingId: string;
+  familyName: string;
   groupName: string;
   firstName: string;
   lastName: string;
@@ -296,4 +297,3 @@ export const EMPTY_APP_DATA: AppData = {
   decisions: [],
   activities: [],
 };
-

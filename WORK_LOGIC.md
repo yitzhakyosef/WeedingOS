@@ -2,33 +2,24 @@
 
 ## Startup
 
-1. The client requests `/api/bootstrap`.
-2. The Worker applies idempotent D1 schema statements.
+1. The browser requests `/api/bootstrap` through the shared access gate.
+2. The Next.js server creates a server-only Supabase admin client.
 3. If no wedding exists, editable demo data is inserted.
-4. Venue checklists are lazily created from the canonical question template.
-5. The API returns the wedding aggregate, module records, decision options, and recent activity.
+4. Missing venue checklists are generated from the canonical template.
+5. The complete wedding aggregate and recent activity are returned.
 
-## Writes
+## Writes and imports
 
-Client forms validate required types and non-negative numbers. The Worker repeats authoritative validation, maps camelCase API fields to snake_case columns, uses prepared statements, scopes records to the active wedding, updates timestamps, and appends an activity entry. The client refreshes the aggregate after success.
+Forms validate immediate constraints. The server repeats authoritative validation, maps allowlisted camelCase fields to snake_case columns, scopes writes to the active wedding and records activity. Guest Excel/CSV is parsed locally, Hebrew/English headers and side names are normalized, invalid rows are shown, and approved rows are inserted through one bulk API call.
 
-## Money
+## Dates and money
 
-All persisted money uses integer agorot. UI inputs show shekels and convert once at the form boundary. Display helpers use the Hebrew ILS formatter.
-
-## Venue comparison
-
-Only fees marked mandatory affect total and effective price. Optional costs remain visible but excluded. Rating averages ignore dimensions that have not been rated. Checklist progress is completed items divided by total items for that venue.
-
-## Attendance
-
-Confirmed groups contribute their confirmed count. Declined groups contribute zero. Other groups contribute 82% of invited guests as a planning estimate. Explicit wedding expected guest count is used when the guest list has no estimate yet.
+People enter and see dates as `DD/MM/YYYY`. API payloads and PostgreSQL `DATE` values remain canonical for correct comparison. Exports convert date columns back to `DD/MM/YYYY`. Money is stored as integer agorot and displayed in ILS.
 
 ## Files
 
-Upload bytes go to `WEDDING_FILES` in R2 under a wedding/document key. D1 stores the title, original filename, MIME type, byte size, links, timestamp, and notes. Deleting a document removes both the R2 object and its D1 metadata.
+Bytes go to the private `wedding-documents` Supabase Storage bucket. PostgreSQL stores the original name, MIME type, size, link fields and notes. Downloads are streamed through the authorized server route; deletion removes both object and metadata.
 
-## Future identity boundary
+## Attendance and venue math
 
-The current resolver selects the first wedding for single-couple use. Authentication will replace this with a session user, `wedding_members` lookup, and membership authorization on every API and export route.
-
+Confirmed groups contribute the confirmed count, declined groups zero and unanswered groups 82% of invited guests. Venue total is advertised meal price times minimum commitment plus mandatory fees; effective price divides that total by estimated attendance.

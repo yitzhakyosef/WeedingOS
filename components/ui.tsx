@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent, ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -14,7 +14,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { formatMoney } from "../lib/calculations";
+import { displayDateToIso, formatMoney, isoToDisplayDate } from "../lib/calculations";
 
 export function Button({
   children,
@@ -261,6 +261,54 @@ export function MoneyInput({ value, onChange, required }: { value: number; onCha
   );
 }
 
+export function DateInput({
+  value,
+  onChange,
+  required,
+  ariaLabel,
+}: {
+  value: string;
+  onChange: (isoDate: string) => void;
+  required?: boolean;
+  ariaLabel?: string;
+}) {
+  const [draft, setDraft] = useState(() => ({ source: value, text: isoToDisplayDate(value) }));
+  const display = draft.source === value ? draft.text : isoToDisplayDate(value);
+
+  const update = (rawValue: string) => {
+    const digits = rawValue.replace(/\D/g, "").slice(0, 8);
+    const formatted = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)]
+      .filter(Boolean)
+      .join("/");
+    setDraft({ source: value, text: formatted });
+    if (!formatted) onChange("");
+    if (formatted.length === 10) {
+      const iso = displayDateToIso(formatted);
+      if (iso) onChange(iso);
+    }
+  };
+
+  return (
+    <input
+      type="text"
+      dir="ltr"
+      inputMode="numeric"
+      autoComplete="off"
+      placeholder="DD/MM/YYYY"
+      aria-label={ariaLabel}
+      required={required}
+      pattern="\d{2}/\d{2}/\d{4}"
+      title="יש להזין תאריך בפורמט DD/MM/YYYY"
+      value={display}
+      onChange={(event) => update(event.target.value)}
+      onBlur={(event) => {
+        const valid = !display || Boolean(displayDateToIso(display));
+        event.currentTarget.setCustomValidity(valid ? "" : "יש להזין תאריך תקין בפורמט DD/MM/YYYY");
+      }}
+    />
+  );
+}
+
 export function ConfirmDialog({
   open,
   title,
@@ -325,4 +373,3 @@ export function TableActions({ onEdit, onDelete }: { onEdit: () => void; onDelet
     </div>
   );
 }
-

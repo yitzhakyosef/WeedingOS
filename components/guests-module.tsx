@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { FileUp, Plus, Trash2, UserRoundCheck, UsersRound } from "lucide-react";
+import { FileDown, FileUp, Plus, Trash2, UserRoundCheck, UsersRound } from "lucide-react";
 import type { Guest } from "../lib/domain";
 import type { CrudActions } from "./module-types";
 import {
@@ -10,13 +10,31 @@ import {
 } from "./ui";
 
 const EMPTY_GUEST: Partial<Guest> = {
-  firstName: "", lastName: "", groupName: "", side: "Mutual", relationship: "",
+  firstName: "", lastName: "", familyName: "", groupName: "", side: "Mutual", relationship: "",
   phone: "", email: "", numberInvited: 1, numberConfirmed: 0,
   rsvpStatus: "Not contacted", adults: 1, children: 0, specialMeal: "",
   accessibilityNeeds: "", transportNeeded: false, notes: "", tableNumber: "",
 };
 
 const SIDE_LABELS: Record<string, string> = { Groom: "צד החתן", Bride: "צד הכלה", Mutual: "משותפים" };
+
+type GuestImportPreview = {
+  fileName: string;
+  rows: Array<Record<string, unknown>>;
+  errors: string[];
+};
+
+function normalizedHeader(value: string) {
+  return value.trim().toLocaleLowerCase("he").replace(/[\s_\-/]+/g, "");
+}
+
+function normalizedSide(value: unknown): Guest["side"] | null {
+  const side = normalizedHeader(String(value ?? ""));
+  if (!side || ["mutual", "משותף", "משותפים"].includes(side)) return "Mutual";
+  if (["groom", "חתן", "צדהחתן"].includes(side)) return "Groom";
+  if (["bride", "כלה", "צדהכלה"].includes(side)) return "Bride";
+  return null;
+}
 
 export function GuestsModule({ guests, actions }: { guests: Guest[]; actions: CrudActions }) {
   const [search, setSearch] = useState("");
@@ -27,12 +45,13 @@ export function GuestsModule({ guests, actions }: { guests: Guest[]; actions: Cr
   const [deleting, setDeleting] = useState<Guest | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkConfirm, setBulkConfirm] = useState(false);
+  const [importPreview, setImportPreview] = useState<GuestImportPreview | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("he");
     return guests
-      .filter((guest) => !query || `${guest.firstName} ${guest.lastName} ${guest.groupName} ${guest.phone}`.toLocaleLowerCase("he").includes(query))
+      .filter((guest) => !query || `${guest.firstName} ${guest.lastName} ${guest.familyName} ${guest.groupName} ${guest.phone}`.toLocaleLowerCase("he").includes(query))
       .filter((guest) => status === "all" || guest.rsvpStatus === status)
       .filter((guest) => side === "all" || guest.side === side)
       .sort((a, b) => {
@@ -55,30 +74,67 @@ export function GuestsModule({ guests, actions }: { guests: Guest[]; actions: Cr
     setEditing(null);
   };
 
-  const importCsv = async (file?: File) => {
+  const readGuestFile = async (file?: File) => {
     if (!file) return;
-    const text = await file.text();
-    const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
-    if (lines.length < 2) return;
-    const parse = (line: string) => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((value) => value.trim().replace(/^"|"$/g, "").replaceAll('""', '"'));
-    const headers = parse(lines[0]).map((header) => header.toLowerCase());
-    const aliases: Record<string, keyof Guest> = {
-      firstname: "firstName", "שם פרטי": "firstName", lastname: "lastName", "שם משפחה": "lastName",
-      groupname: "groupName", "משפחה/קבוצה": "groupName", phone: "phone", "טלפון": "phone",
-      email: "email", "אימייל": "email", side: "side", "צד": "side",
-      numberinvited: "numberInvited", "מוזמנים": "numberInvited", notes: "notes", "הערות": "notes",
-    };
-    for (const line of lines.slice(1)) {
-      const values = parse(line);
-      const payload: Record<string, unknown> = { ...EMPTY_GUEST };
-      headers.forEach((header, index) => {
-        const key = aliases[header.replaceAll(" ", "")] ?? aliases[header];
-        if (!key) return;
-        payload[key] = ["numberInvited", "numberConfirmed", "adults", "children"].includes(key) ? Number(values[index] || 0) : values[index];
+    try {
+      let sheetRows: unknown[][];
+      if (file.name.toLocaleLowerCase().endsWith(".csv")) {
+        const parse = (line: string) => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((value) => value.trim().replace(/^"|"$/g, "").replaceAll('""', '"'));
+        sheetRows = (await file.text()).replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean).map(parse);
+      } else {
+        const { readSheet } = await import("read-excel-file/browser");
+        sheetRows = await readSheet(file);
+      }
+      const [headerRow = [], ...dataRows] = sheetRows;
+      const headers = headerRow.map((header) => String(header ?? ""));
+      const sourceRows = dataRows.map((values) => Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""])));
+      const rows: Array<Record<string, unknown>> = [];
+      const errors: string[] = [];
+      const aliases: Record<string, keyof Guest | "fullName"> = {
+        firstname: "firstName", שםפרטי: "firstName", lastname: "lastName", שםמשפחה: "lastName",
+        fullname: "fullName", שםמלא: "fullName", familyname: "familyName", משפחה: "familyName",
+        שיוךלמשפחה: "familyName", groupname: "groupName", קבוצה: "groupName", שיוךלקבוצה: "groupName",
+        משפחהקבוצה: "groupName", phone: "phone", טלפון: "phone", נייד: "phone",
+        email: "email", אימייל: "email", side: "side", צד: "side",
+        numberinvited: "numberInvited", מוזמנים: "numberInvited", notes: "notes", הערות: "notes",
+      };
+
+      sourceRows.forEach((source, index) => {
+        const imported: Record<string, unknown> = {};
+        Object.entries(source).forEach(([header, value]) => {
+          const key = aliases[normalizedHeader(header)];
+          if (key) imported[key] = typeof value === "string" ? value.trim() : value;
+        });
+        if (!imported.firstName && imported.fullName) {
+          const [firstName, ...rest] = String(imported.fullName).trim().split(/\s+/);
+          imported.firstName = firstName;
+          imported.lastName = rest.join(" ");
+        }
+        const side = normalizedSide(imported.side);
+        if (!String(imported.firstName ?? "").trim()) {
+          errors.push(`שורה ${index + 2}: חסר שם פרטי או שם מלא.`);
+          return;
+        }
+        if (!side) {
+          errors.push(`שורה ${index + 2}: הצד חייב להיות חתן, כלה או משותף.`);
+          return;
+        }
+        const invited = Math.max(1, Number(imported.numberInvited || 1));
+        rows.push({ ...EMPTY_GUEST, ...imported, side, numberInvited: invited, adults: invited });
       });
-      if (payload.firstName) await actions.create("guests", payload);
+      setImportPreview({ fileName: file.name, rows, errors });
+    } catch {
+      setImportPreview({ fileName: file.name, rows: [], errors: ["לא הצלחנו לקרוא את הקובץ. ודאו שזהו קובץ Excel או CSV תקין."] });
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
     }
-    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const downloadTemplate = async () => {
+    const { default: writeXlsxFile } = await import("write-excel-file/browser");
+    await writeXlsxFile([["שם פרטי", "שם משפחה", "שיוך למשפחה", "קבוצה", "צד"].map((value) => ({ value, fontWeight: "bold" as const }))], {
+      sheet: "אורחים", rightToLeft: true, columns: [{ width: 18 }, { width: 18 }, { width: 22 }, { width: 20 }, { width: 14 }],
+    }).toFile("WeddingOS-guest-import-template.xlsx");
   };
 
   const deleteSelected = async () => {
@@ -90,8 +146,9 @@ export function GuestsModule({ guests, actions }: { guests: Guest[]; actions: Cr
   return (
     <div className="page-stack">
       <PageHeader eyebrow="רשימת האורחים" title="מי חוגג איתנו?" description="משפחות, אישורי הגעה, צרכים מיוחדים וכל פרט שחשוב לזכור.">
-        <input ref={fileRef} hidden type="file" accept=".csv,text/csv" onChange={(event) => void importCsv(event.target.files?.[0])} />
-        <Button variant="secondary" icon={FileUp} onClick={() => fileRef.current?.click()}>יבוא CSV</Button>
+        <input ref={fileRef} hidden type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={(event) => void readGuestFile(event.target.files?.[0])} />
+        <Button variant="ghost" icon={FileDown} onClick={() => void downloadTemplate()}>הורדת תבנית</Button>
+        <Button variant="secondary" icon={FileUp} onClick={() => fileRef.current?.click()}>ייבוא Excel</Button>
         <Button icon={Plus} onClick={() => setEditing({ ...EMPTY_GUEST })}>הוספת אורחים</Button>
       </PageHeader>
 
@@ -119,7 +176,7 @@ export function GuestsModule({ guests, actions }: { guests: Guest[]; actions: Cr
                 <thead><tr><th className="check-cell"><input aria-label="בחירת הכול" type="checkbox" checked={filtered.length > 0 && filtered.every((guest) => selected.includes(guest.id))} onChange={(event) => setSelected(event.target.checked ? filtered.map((guest) => guest.id) : [])} /></th><th>שם / משפחה</th><th>צד</th><th>מוזמנים</th><th>אישרו</th><th>סטטוס RSVP</th><th>קשר</th><th>טלפון</th><th /></tr></thead>
                 <tbody>{filtered.map((guest) => <tr key={guest.id}>
                   <td className="check-cell"><input aria-label={`בחירת ${guest.firstName}`} type="checkbox" checked={selected.includes(guest.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, guest.id] : current.filter((id) => id !== guest.id))} /></td>
-                  <td><div className="name-cell"><span>{guest.firstName.slice(0, 1)}{guest.lastName.slice(0, 1)}</span><div><strong>{guest.firstName} {guest.lastName}</strong><small>{guest.groupName || "ללא קבוצה"}</small></div></div></td>
+                  <td><div className="name-cell"><span>{guest.firstName.slice(0, 1)}{guest.lastName.slice(0, 1)}</span><div><strong>{guest.firstName} {guest.lastName}</strong><small>{[guest.familyName, guest.groupName].filter(Boolean).join(" · ") || "ללא שיוך"}</small></div></div></td>
                   <td>{SIDE_LABELS[guest.side]}</td><td>{guest.numberInvited}</td><td>{guest.numberConfirmed}</td><td><StatusBadge value={guest.rsvpStatus} /></td><td>{guest.relationship || "—"}</td><td dir="ltr">{guest.phone || "—"}</td>
                   <td><TableActions onEdit={() => setEditing({ ...guest })} onDelete={() => setDeleting(guest)} /></td>
                 </tr>)}</tbody>
@@ -134,7 +191,8 @@ export function GuestsModule({ guests, actions }: { guests: Guest[]; actions: Cr
         {editing ? <FormShell onSubmit={submit} onCancel={() => setEditing(null)} busy={actions.saving}>
           <Field label="שם פרטי / שם המשפחה" required><input required value={editing.firstName ?? ""} onChange={(event) => setEditing({ ...editing, firstName: event.target.value })} /></Field>
           <Field label="שם משפחה"><input value={editing.lastName ?? ""} onChange={(event) => setEditing({ ...editing, lastName: event.target.value })} /></Field>
-          <Field label="משפחה / קבוצה"><input placeholder="לדוגמה: משפחת כהן" value={editing.groupName ?? ""} onChange={(event) => setEditing({ ...editing, groupName: event.target.value })} /></Field>
+          <Field label="שיוך למשפחה"><input placeholder="לדוגמה: משפחת כהן" value={editing.familyName ?? ""} onChange={(event) => setEditing({ ...editing, familyName: event.target.value })} /></Field>
+          <Field label="קבוצה"><input placeholder="לדוגמה: עבודה, צבא או חברי ילדות" value={editing.groupName ?? ""} onChange={(event) => setEditing({ ...editing, groupName: event.target.value })} /></Field>
           <Field label="צד"><select value={editing.side} onChange={(event) => setEditing({ ...editing, side: event.target.value as Guest["side"] })}><option value="Groom">צד החתן</option><option value="Bride">צד הכלה</option><option value="Mutual">משותפים</option></select></Field>
           <Field label="קשר"><input placeholder="משפחה, עבודה, חברים…" value={editing.relationship ?? ""} onChange={(event) => setEditing({ ...editing, relationship: event.target.value })} /></Field>
           <Field label="טלפון"><input dir="ltr" type="tel" value={editing.phone ?? ""} onChange={(event) => setEditing({ ...editing, phone: event.target.value })} /></Field>
@@ -152,9 +210,16 @@ export function GuestsModule({ guests, actions }: { guests: Guest[]; actions: Cr
         </FormShell> : null}
       </Modal>
 
+      <Modal open={Boolean(importPreview)} onClose={() => setImportPreview(null)} title="בדיקת ייבוא Excel" description={importPreview ? `${importPreview.fileName} · ${importPreview.rows.length} רשומות תקינות` : ""} wide>
+        {importPreview ? <div className="import-preview">
+          {importPreview.errors.length ? <div className="soft-warning"><div><strong>{importPreview.errors.length} שורות לא ייובאו</strong><p>{importPreview.errors.slice(0, 5).join(" ")}{importPreview.errors.length > 5 ? " ועוד…" : ""}</p></div></div> : null}
+          {importPreview.rows.length ? <div className="table-wrap"><table><thead><tr><th>שם</th><th>משפחה</th><th>קבוצה</th><th>צד</th></tr></thead><tbody>{importPreview.rows.slice(0, 8).map((row, index) => <tr key={`${String(row.firstName)}-${index}`}><td>{String(row.firstName)} {String(row.lastName || "")}</td><td>{String(row.familyName || "—")}</td><td>{String(row.groupName || "—")}</td><td>{SIDE_LABELS[String(row.side)]}</td></tr>)}</tbody></table></div> : <EmptyState title="אין רשומות תקינות לייבוא" description="בדקו את כותרות העמודות והורידו את התבנית לדוגמה." />}
+          <div className="form-actions"><Button variant="ghost" onClick={() => setImportPreview(null)}>ביטול</Button><Button disabled={!importPreview.rows.length || actions.saving} icon={FileUp} onClick={async () => { await actions.importGuests(importPreview.rows); setImportPreview(null); }}>{actions.saving ? "מייבא…" : `ייבוא ${importPreview.rows.length} רשומות`}</Button></div>
+        </div> : null}
+      </Modal>
+
       <ConfirmDialog open={Boolean(deleting)} title="למחוק את האורחים?" description={`הרשומה של ${deleting?.firstName ?? "האורחים"} תוסר לצמיתות.`} onCancel={() => setDeleting(null)} busy={actions.saving} onConfirm={async () => { if (deleting) await actions.remove("guests", deleting.id); setDeleting(null); }} />
       <ConfirmDialog open={bulkConfirm} title={`למחוק ${selected.length} רשומות?`} description="כל האורחים שנבחרו יוסרו לצמיתות." onCancel={() => setBulkConfirm(false)} busy={actions.saving} onConfirm={() => void deleteSelected()} />
     </div>
   );
 }
-

@@ -85,6 +85,7 @@ export default function WeddingOSPage() {
   const actions = useMemo<CrudActions>(() => ({
     saving,
     create: (entity, payload) => mutate(`/api/${entity}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }, "נוסף בהצלחה"),
+    importGuests: (guests) => mutate("/api/guests/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ guests }) }, `${guests.length} רשומות יובאו בהצלחה`),
     update: (entity, id, payload) => mutate(`/api/${entity}/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }, "השינויים נשמרו"),
     remove: (entity, id) => mutate(`/api/${entity}/${id}`, { method: "DELETE" }, "נמחק בהצלחה"),
     uploadDocument: (payload) => mutate("/api/documents/upload", { method: "POST", body: payload }, "המסמך הועלה"),
